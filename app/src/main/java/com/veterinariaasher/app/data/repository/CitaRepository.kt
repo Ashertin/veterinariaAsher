@@ -5,6 +5,7 @@ import com.veterinariaasher.app.data.remote.CitaApi
 import com.veterinariaasher.app.data.remote.CitaDto
 import com.veterinariaasher.app.data.remote.PrestadorDto
 import com.veterinariaasher.app.data.remote.prestadorReal
+import com.veterinariaasher.app.data.session.Roles
 import retrofit2.HttpException
 
 class HorarioOcupadoException(fecha: String, hora: String) :
@@ -112,6 +113,28 @@ class CitaRepository(
             }
         }
         cambiadas
+    }
+
+    private suspend fun exigirDueno() =
+        check(Roles.esDueno(usuarioActual())) { "Solo el dueño de la Veterinaria Asher puede hacer esto" }
+
+    /** Panel del dueño: todas las citas de todos los usuarios y prestadores. */
+    suspend fun todasComoDueno(): Result<List<CitaDto>> = runCatching {
+        verificarConfiguracion()
+        exigirDueno()
+        try {
+            api.todas().sortedWith(compareBy({ it.fecha }, { it.hora }))
+        } catch (e: HttpException) {
+            if (e.code() == 404) emptyList() else throw e
+        }
+    }
+
+    /** El dueño gestiona las citas de la Veterinaria Asher (las de otros prestadores solo las ve). */
+    suspend fun cambiarEstadoComoDueno(cita: CitaDto, estado: String): Result<CitaDto> = runCatching {
+        verificarConfiguracion()
+        exigirDueno()
+        check(cita.prestadorReal == PrestadorDto.CLINICA_ID) { "Esa cita la gestiona su prestador" }
+        api.actualizar(checkNotNull(cita.id) { "Cita sin id" }, cita.copy(estado = estado))
     }
 
     suspend fun agenda(prestadorId: String): Result<List<CitaDto>> = runCatching {

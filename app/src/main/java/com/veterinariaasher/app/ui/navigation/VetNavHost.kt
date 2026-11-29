@@ -46,6 +46,8 @@ import com.veterinariaasher.app.ui.screens.login.LoginScreen
 import com.veterinariaasher.app.ui.screens.login.RegistroScreen
 import com.veterinariaasher.app.ui.screens.mascotas.MascotaFormScreen
 import com.veterinariaasher.app.ui.screens.mascotas.MascotasScreen
+import com.veterinariaasher.app.data.session.Roles
+import com.veterinariaasher.app.ui.screens.admin.SupervisionScreen
 import com.veterinariaasher.app.ui.screens.prestador.DirectorioScreen
 import com.veterinariaasher.app.ui.screens.prestador.MiNegocioScreen
 import com.veterinariaasher.app.ui.screens.prestador.PerfilPrestadorScreen
@@ -85,11 +87,16 @@ fun VetNavHost() {
         // Se confirma con el servidor (si no hay internet se usa lo recordado)
         if (usuario != null) container.prestadorRepository.miPerfil()
     }
-    val pestanas = if (esPrestador) pestanasPrestador else pestanasCliente
+    val esDueno = Roles.esDueno(usuario?.usuario)
+    val pestanas = when {
+        esDueno -> pestanasDueno
+        esPrestador -> pestanasPrestador
+        else -> pestanasCliente
+    }
     // Al abrir la app, el prestador empieza en su agenda
     var abrioAgenda by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(esPrestador, rutaActual) {
-        if (esPrestador && !abrioAgenda && rutaActual == Rutas.INICIO) {
+        if (esPrestador && !esDueno && !abrioAgenda && rutaActual == Rutas.INICIO) {
             abrioAgenda = true
             navController.irAPestana(Rutas.MI_NEGOCIO)
         }
@@ -236,6 +243,10 @@ fun VetNavHost() {
                     mascotaId = backStack.arguments?.getInt("id") ?: 0,
                     onListo = { navController.popBackStack() }
                 )
+            }
+            composable(Rutas.SUPERVISION) {
+                // Solo el dueño puede abrir el panel (los repositorios también lo exigen)
+                if (esDueno) SupervisionScreen(onVerPerfil = { navController.navigate(Rutas.perfilPrestador(it)) })
             }
             composable(Rutas.DIRECTORIO) {
                 DirectorioScreen(onAbrir = { navController.navigate(Rutas.perfilPrestador(it)) })

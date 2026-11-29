@@ -63,7 +63,7 @@ Cualquier persona de Pereira puede ofrecer sus servicios desde la app. Se elige 
 | Estado inicial | **⏳ En revisión** | **✅ Publicado** de inmediato |
 | Urgencias | Puede marcar *Atiendo urgencias* (24 h o en un horario). Aparece en Emergencia **solo cuando está verificado** | — |
 
-- **Verificación:** la Veterinaria Asher revisa el número de tarjeta profesional y, desde MockAPI (recurso `prestadores` → **Data**), cambia `estado` de `PENDIENTE` a `VERIFICADO` (o `RECHAZADO`). La app nunca deja que un usuario se auto-verifique. Si un veterinario verificado cambia su número de tarjeta, vuelve a revisión.
+- **Verificación (desde la app o desde MockAPI):** el dueño revisa título, universidad y tarjeta profesional y verifica o rechaza desde el panel **🛡️ Supervisión** de la app. También puede hacerlo en MockAPI (recurso `prestadores` → **Data**) cambiando `estado` de `PENDIENTE` a `VERIFICADO` (o `RECHAZADO`); las dos formas cambian el mismo dato. La app nunca deja que un usuario se auto-verifique. Si un veterinario verificado cambia su número de tarjeta, vuelve a revisión.
 - **Privacidad:** la foto del título se queda en el teléfono del veterinario; al servidor solo va que la adjuntó. La cédula no se muestra a los clientes (solo la etiqueta *🪪 Identidad registrada*).
 - **Perfil profesional público:** cualquier usuario puede abrirlo desde **Inicio → Nuestros profesionales**, al agendar o en **Mis citas** (*Ver perfil profesional*). Muestra título, universidad y tarjeta profesional (veterinarios), servicios con botón **Agendar**, zona, urgencias, **celular** (WhatsApp y llamar) y **redes sociales**. La **cédula nunca se muestra**. El directorio solo lista veterinarios **verificados** y cuidadores activos.
 - **Redes sociales:** los prestadores pueden enlazar TikTok, Instagram, Facebook y YouTube para mostrar su trabajo.
@@ -72,6 +72,21 @@ Cualquier persona de Pereira puede ofrecer sus servicios desde la app. Se elige 
 - **Contacto con el cliente:** en **Mis citas**, cada cita con un prestador muestra su **WhatsApp** (escribir o llamar) y sus **redes sociales**; también aparecen en la confirmación al agendar.
 - **Redes de la mascota:** si el cliente registró redes sociales de su mascota, viajan con la cita y el prestador las ve en **Mi agenda** como botones (solo las que existen). Cada vez que el cliente abre **Mis citas** se actualizan en el servidor, también en citas antiguas.
 - **Mi negocio:** el prestador ve su estado y las citas que le reservaron, y puede marcarlas como **Confirmada**, **Atendida** o **Cancelada por el prestador** (esta última libera el horario).
+
+---
+
+## 🛡️ Panel del dueño (Supervisión)
+
+La cuenta del dueño (**asher**) tiene una pestaña extra, **🛡️ Supervisión**, con:
+
+| Sección | Qué permite |
+|---|---|
+| Resumen | Total de citas, citas de hoy y veterinarios por verificar |
+| Citas | **Todas** las citas de la app: quién agendó (usuario y mascota), servicio, fecha, hora y **quién atiende** (la Veterinaria Asher o un prestador). Filtros *Todas / Mías / Otros*. Las citas de la Veterinaria Asher se pueden **Confirmar**, marcar **Atendida** o **Cancelar**; las de otros prestadores solo se ven |
+| Prestadores | Veterinarios pendientes primero, con título, universidad, tarjeta profesional y foto adjunta; cuidadores con su **cédula** (solo la ve el dueño). Botones **✅ Verificar / Rechazar** (veterinarios) y **Suspender / Reactivar** (cuidadores), además de WhatsApp y Ver perfil |
+| Usuarios | Clientes que han agendado y cuántas citas tienen, y las cuentas registradas en el teléfono |
+
+Los permisos se comprueban en los repositorios, no solo en la pantalla: ningún otro usuario puede ver todas las citas, verificar o suspender. Un cuidador suspendido sigue suspendido aunque edite su perfil.
 
 ---
 
@@ -226,11 +241,12 @@ Desde la terminal: `gradlew assembleDebug`.
 
 ### Pruebas unitarias
 
-`gradlew testDebugUnitTest` ejecuta **37 pruebas**:
+`gradlew testDebugUnitTest` ejecuta **41 pruebas**:
 - CRUD de citas y horarios ocupados contra un servidor simulado.
 - Consejos del clima y lectura de la respuesta de Open-Meteo.
 - Orden y horarios de las veterinarias de emergencia.
 - Validación de enlaces de redes sociales.
+- Permisos del dueño: solo él ve todas las citas, verifica, rechaza o suspende.
 - Reglas de prestadores: nadie se auto-verifica, los veterinarios en revisión no ofrecen servicios médicos ni aparecen en Emergencias, y los horarios ocupados son por prestador.
 
 ---

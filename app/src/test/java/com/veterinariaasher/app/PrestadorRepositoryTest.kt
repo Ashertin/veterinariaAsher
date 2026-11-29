@@ -145,4 +145,64 @@ class PrestadorRepositoryTest {
         assertEquals("Veterinaria Asher", repo.perfil(PrestadorDto.CLINICA_ID).getOrThrow().nombre)
         assertEquals(0, servidor.requestCount)
     }
+
+    private fun comoDueno(): Pair<PrestadorRepository, CitaRepository> {
+        val retrofit = RetrofitClient.crear(servidor.url("/api/v1/").toString())
+        return PrestadorRepository(retrofit.create(PrestadorApi::class.java)) { "asher" } to
+            CitaRepository(retrofit.create(CitaApi::class.java), apiConfigurada = true) { "asher" }
+    }
+
+    @Test
+    fun soloElDuenoPuedeVerificar() = runTest {
+        val vet = PrestadorDto(id = "1", usuario = "dra_luz", tipo = TIPO_VETERINARIO, estado = ESTADO_PENDIENTE)
+        // dra_luz (no es la dueña) intenta verificarse
+        assertTrue(repo.cambiarEstadoComoDueno(vet, ESTADO_VERIFICADO).isFailure)
+        assertTrue(repo.todosComoDueno().isFailure)
+        assertEquals(0, servidor.requestCount)
+
+        val (dueno, _) = comoDueno()
+        servidor.enqueue(json("""{"id":"1","estado":"VERIFICADO"}"""))
+        dueno.cambiarEstadoComoDueno(vet, ESTADO_VERIFICADO).getOrThrow()
+        val pedido = servidor.takeRequest()
+        assertEquals("PUT", pedido.method)
+        assertTrue(pedido.body.readUtf8().contains("\"estado\":\"$ESTADO_VERIFICADO\""))
+    }
+
+    @Test
+    fun cuidadorNoSePuedeVerificarComoVeterinario() = runTest {
+        val (dueno, _) = comoDueno()
+        val cuidador = PrestadorDto(id = "3", usuario = "pepa", tipo = TIPO_CUIDADOR, estado = ESTADO_ACTIVO)
+        assertTrue(dueno.cambiarEstadoComoDueno(cuidador, ESTADO_VERIFICADO).isFailure)
+    }
+
+    @Test
+    fun cuidadorSuspendidoSigueSuspendidoAlEditar() = runTest {
+        val antes = PrestadorDto(id = "3", usuario = "dra_luz", tipo = TIPO_CUIDADOR, estado = PrestadorDto.ESTADO_RECHAZADO)
+        servidor.enqueue(json("""{"id":"3"}"""))
+        repo.guardar(antes.copy(descripcion = "Ya me porto bien"), antes).getOrThrow()
+        assertTrue(servidor.takeRequest().body.readUtf8().contains("\"estado\":\"${PrestadorDto.ESTADO_RECHAZADO}\""))
+    }
+
+    @Test
+    fun duenoVeTodasLasCitasYSoloGestionaLasDeLaClinica() = runTest {
+        // Un usuario normal no puede ver todas las citas (y no se consulta el servidor)
+        val cliente = CitaRepository(
+            RetrofitClient.crear(servidor.url("/api/v1/").toString()).create(CitaApi::class.java),
+            apiConfigurada = true
+        ) { "maria" }
+        assertTrue(cliente.todasComoDueno().isFailure)
+        assertEquals(0, servidor.requestCount)
+
+        val (_, citasDueno) = comoDueno()
+        servidor.enqueue(json("""[{"id":"1","usuario":"luna","fecha":"2026-12-01","hora":"08:00","prestadorId":"3"},
+                                  {"id":"2","usuario":"maria","fecha":"2026-11-30","hora":"09:00"}]"""))
+        val todas = citasDueno.todasComoDueno().getOrThrow()
+        assertEquals(listOf("2", "1"), todas.map { it.id })
+        assertEquals("/api/v1/citas", servidor.takeRequest().path)
+
+        // La cita con un prestador la gestiona el prestador, no el dueño
+        assertTrue(citasDueno.cambiarEstadoComoDueno(todas[1], CitaRepository.ESTADO_ATENDIDA).isFailure)
+        servidor.enqueue(json("""{"id":"2","estado":"Atendida"}"""))
+        assertTrue(citasDueno.cambiarEstadoComoDueno(todas[0], CitaRepository.ESTADO_ATENDIDA).isSuccess)
+    }
 }

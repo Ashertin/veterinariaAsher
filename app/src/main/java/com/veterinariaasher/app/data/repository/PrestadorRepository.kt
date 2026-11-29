@@ -6,7 +6,9 @@ import com.veterinariaasher.app.data.remote.PrestadorApi
 import com.veterinariaasher.app.data.remote.PrestadorDto
 import com.veterinariaasher.app.data.remote.PrestadorDto.Companion.ESTADO_ACTIVO
 import com.veterinariaasher.app.data.remote.PrestadorDto.Companion.ESTADO_PENDIENTE
+import com.veterinariaasher.app.data.remote.PrestadorDto.Companion.ESTADO_RECHAZADO
 import com.veterinariaasher.app.data.remote.PrestadorDto.Companion.ESTADO_VERIFICADO
+import com.veterinariaasher.app.data.session.Roles
 import retrofit2.HttpException
 
 /**
@@ -79,6 +81,31 @@ class PrestadorRepository(
             }
     }
 
+    private suspend fun exigirDueno() =
+        check(Roles.esDueno(usuarioActual())) { "Solo el dueño de la Veterinaria Asher puede hacer esto" }
+
+    /** Panel del dueño: todos los prestadores, con los veterinarios pendientes primero. */
+    suspend fun todosComoDueno(): Result<List<PrestadorDto>> = runCatching {
+        exigirDueno()
+        vacioSi404 { api.listar() }.filter { it.id != null }.sortedWith(
+            compareByDescending<PrestadorDto> { it.esVeterinario && it.estado == ESTADO_PENDIENTE }
+                .thenByDescending { it.esVeterinario }
+                .thenBy { it.nombre.lowercase() }
+        )
+    }
+
+    /**
+     * El dueño verifica o rechaza a un veterinario, o suspende/reactiva a un cuidador.
+     * Es el único camino para que un perfil quede VERIFICADO.
+     */
+    suspend fun cambiarEstadoComoDueno(p: PrestadorDto, estado: String): Result<PrestadorDto> = runCatching {
+        exigirDueno()
+        val permitido = if (p.esVeterinario) estado in listOf(ESTADO_VERIFICADO, ESTADO_RECHAZADO, ESTADO_PENDIENTE)
+        else estado in listOf(ESTADO_ACTIVO, ESTADO_RECHAZADO)
+        check(permitido) { "Estado no válido para este tipo de prestador" }
+        api.actualizar(checkNotNull(p.id) { "Prestador sin id" }, p.copy(estado = estado))
+    }
+
     /** Perfil de prestador del usuario activo, o null si no tiene. */
     suspend fun miPerfil(): Result<PrestadorDto?> = runCatching {
         val usuario = usuarioActual()
@@ -94,6 +121,8 @@ class PrestadorRepository(
         val usuario = usuarioActual()
         check(anterior == null || anterior.usuario == usuario) { "Este perfil pertenece a otro usuario" }
         val estado = when {
+            // Un cuidador suspendido por el dueño sigue suspendido aunque edite su perfil
+            !perfil.esVeterinario && anterior?.estado == ESTADO_RECHAZADO && !anterior.esVeterinario -> ESTADO_RECHAZADO
             !perfil.esVeterinario -> ESTADO_ACTIVO
             // Conserva la verificación si no cambió el tipo ni la tarjeta profesional
             anterior?.estado == ESTADO_VERIFICADO && anterior.esVeterinario &&

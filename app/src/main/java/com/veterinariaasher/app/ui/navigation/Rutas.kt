@@ -16,6 +16,7 @@ object Rutas {
     const val EMERGENCIA = "emergencia"
     const val MI_NEGOCIO = "mi_negocio"
     const val DIRECTORIO = "profesionales"
+    const val SUPERVISION = "supervision"
     const val PERFIL_PRESTADOR = "perfil/{id}"
     fun perfilPrestador(id: String) = "perfil/${android.net.Uri.encode(id)}"
     /** tipo: "vet", "cuidador" o vacío (perfil existente) */
@@ -47,6 +48,15 @@ val pestanasCliente = listOf(
     Pestana(Rutas.INICIO, "🏠", "Inicio"),
     Pestana(Rutas.MASCOTAS, "🐶", "Mascotas"),
     Pestana(Rutas.CITAS, "📅", "Citas"),
+    Pestana(Rutas.CLIMA, "🌤️", "Clima")
+)
+
+/** Barra del dueño de Veterinaria Asher: la del cliente más el panel de supervisión */
+val pestanasDueno = listOf(
+    Pestana(Rutas.INICIO, "🏠", "Inicio"),
+    Pestana(Rutas.CITAS, "📅", "Citas"),
+    Pestana(Rutas.SUPERVISION, "🛡️", "Supervisión"),
+    Pestana(Rutas.MASCOTAS, "🐶", "Mascotas"),
     Pestana(Rutas.CLIMA, "🌤️", "Clima")
 )
 

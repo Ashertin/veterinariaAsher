@@ -43,6 +43,9 @@ class UsuarioRepository(
         return Result.success(nuevo.copy(id = id.toInt()))
     }
 
+    /** Usuarios registrados en este teléfono (panel del dueño). */
+    val todos: Flow<List<UsuarioEntity>> = dao.observarTodos()
+
     fun cerrarSesion() = sesion.cerrar()
 
     companion object {

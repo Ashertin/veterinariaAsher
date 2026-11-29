@@ -11,6 +11,9 @@ interface UsuarioDao {
     @Query("SELECT * FROM usuarios WHERE usuario = :usuario LIMIT 1")
     suspend fun buscarPorUsuario(usuario: String): UsuarioEntity?
 
+    @Query("SELECT * FROM usuarios ORDER BY nombre COLLATE NOCASE")
+    fun observarTodos(): Flow<List<UsuarioEntity>>
+
     @Query("SELECT * FROM usuarios WHERE id = :id")
     fun observarPorId(id: Int): Flow<UsuarioEntity?>
 
