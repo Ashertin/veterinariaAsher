@@ -4,6 +4,7 @@ import com.veterinariaasher.app.data.model.CatalogoServicios
 import com.veterinariaasher.app.data.model.Veterinaria
 import com.veterinariaasher.app.data.remote.PrestadorApi
 import com.veterinariaasher.app.data.remote.PrestadorDto
+import com.veterinariaasher.app.data.remote.REGISTRO_CUENTA
 import com.veterinariaasher.app.data.remote.PrestadorDto.Companion.ESTADO_ACTIVO
 import com.veterinariaasher.app.data.remote.PrestadorDto.Companion.ESTADO_PENDIENTE
 import com.veterinariaasher.app.data.remote.PrestadorDto.Companion.ESTADO_RECHAZADO
@@ -24,7 +25,7 @@ class PrestadorRepository(
 ) {
     /** Todos los prestadores por id (para mostrar el contacto del prestador en las citas del cliente). */
     suspend fun porId(): Result<Map<String, PrestadorDto>> = runCatching {
-        vacioSi404 { api.listar() }.filter { it.id != null }.associateBy { it.id!! }
+        perfiles { api.listar() }.filter { it.id != null }.associateBy { it.id!! }
     }
 
     private suspend fun usuarioActual(): String =
@@ -37,12 +38,16 @@ class PrestadorRepository(
         if (e.code() == 404) emptyList() else throw e
     }
 
+    /** Solo perfiles de prestador: excluye las cuentas de usuario guardadas en el mismo recurso. */
+    private suspend fun perfiles(bloque: suspend () -> List<PrestadorDto>): List<PrestadorDto> =
+        vacioSi404(bloque).filter { it.registro != REGISTRO_CUENTA }
+
     /** Quienes pueden atender ese servicio: la Veterinaria Asher (si lo presta) y los prestadores habilitados. */
     suspend fun paraServicio(nombreServicio: String): Result<List<PrestadorDto>> = runCatching {
         val servicio = CatalogoServicios.porNombre(nombreServicio)
             ?: return@runCatching emptyList()
         val clinica = listOf(PrestadorDto.CLINICA).filter { it.puedeOfrecer(servicio) }
-        val registrados = vacioSi404 { api.listar() }
+        val registrados = perfiles { api.listar() }
             .filter { it.id != null && it.puedeOfrecer(servicio) }
             .sortedWith(compareByDescending<PrestadorDto> { it.verificado }.thenBy { it.nombre.lowercase() })
         clinica + registrados
@@ -50,7 +55,7 @@ class PrestadorRepository(
 
     /** Directorio público: veterinarios verificados y cuidadores activos (nunca los que están en revisión). */
     suspend fun directorio(): Result<List<PrestadorDto>> = runCatching {
-        vacioSi404 { api.listar() }
+        perfiles { api.listar() }
             .filter { it.id != null && (it.verificado || (!it.esVeterinario && it.estado == ESTADO_ACTIVO)) }
             .sortedWith(compareByDescending<PrestadorDto> { it.esVeterinario }.thenBy { it.nombre.lowercase() })
     }
@@ -62,7 +67,7 @@ class PrestadorRepository(
 
     /** Veterinarios verificados que marcaron "Atiendo urgencias", listos para la pantalla de Emergencia. */
     suspend fun paraEmergencias(): Result<List<Veterinaria>> = runCatching {
-        vacioSi404 { api.listar() }
+        perfiles { api.listar() }
             .filter { it.apareceEnEmergencias }
             .map { p ->
                 Veterinaria(
@@ -87,7 +92,7 @@ class PrestadorRepository(
     /** Panel del dueño: todos los prestadores, con los veterinarios pendientes primero. */
     suspend fun todosComoDueno(): Result<List<PrestadorDto>> = runCatching {
         exigirDueno()
-        vacioSi404 { api.listar() }.filter { it.id != null }.sortedWith(
+        perfiles { api.listar() }.filter { it.id != null }.sortedWith(
             compareByDescending<PrestadorDto> { it.esVeterinario && it.estado == ESTADO_PENDIENTE }
                 .thenByDescending { it.esVeterinario }
                 .thenBy { it.nombre.lowercase() }
@@ -109,7 +114,7 @@ class PrestadorRepository(
     /** Perfil de prestador del usuario activo, o null si no tiene. */
     suspend fun miPerfil(): Result<PrestadorDto?> = runCatching {
         val usuario = usuarioActual()
-        vacioSi404 { api.porUsuario(usuario) }.firstOrNull { it.usuario == usuario }
+        perfiles { api.porUsuario(usuario) }.firstOrNull { it.usuario == usuario }
             .also { alConocerPerfil(usuario, it != null) }
     }
 

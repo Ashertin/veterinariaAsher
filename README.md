@@ -50,7 +50,7 @@ Aplicación Android para la **Veterinaria Asher** de Pereira. Cada dueño tiene 
 
 Se crean al abrir la app por primera vez. También se pueden crear cuentas nuevas con **¿Eres nuevo? Regístrate**.
 
-**Cuentas en cualquier teléfono:** las cuentas se guardan en MockAPI (recurso `usuarios`), así que cada persona entra con su usuario desde cualquier celular, y varias personas pueden usar el mismo celular cerrando sesión. Las contraseñas **nunca se guardan en texto plano**: se guarda un hash **PBKDF2 con sal** (`pbkdf2$20000$...`). Room guarda una copia para entrar **sin internet**. Las cuentas creadas antes solo en un teléfono se suben cifradas la primera vez que inician sesión. Con el botón **🔑** de la barra superior cada usuario **cambia su contraseña** (se actualiza en el servidor y en el teléfono). Registrarse requiere internet, para comprobar que el usuario no exista en otro teléfono. Cada usuario ve **solo sus mascotas y sus citas**. Al tocar **Salir** se borra el historial de pantallas y el siguiente usuario no ve nada del anterior. La sesión se mantiene al cerrar y reabrir la app.
+**Cuentas en cualquier teléfono:** las cuentas se guardan en MockAPI (dentro del recurso `prestadores`, marcadas con `registro: "cuenta"`, porque el plan gratis solo permite 2 recursos; la app nunca las muestra como prestadores), así que cada persona entra con su usuario desde cualquier celular, y varias personas pueden usar el mismo celular cerrando sesión. Las contraseñas **nunca se guardan en texto plano**: se guarda un hash **PBKDF2 con sal** (`pbkdf2$20000$...`). Room guarda una copia para entrar **sin internet**. Las cuentas creadas antes solo en un teléfono se suben cifradas la primera vez que inician sesión. Con el botón **🔑** de la barra superior cada usuario **cambia su contraseña** (se actualiza en el servidor y en el teléfono). Registrarse requiere internet, para comprobar que el usuario no exista en otro teléfono. Cada usuario ve **solo sus mascotas y sus citas**. Al tocar **Salir** se borra el historial de pantallas y el siguiente usuario no ve nada del anterior. La sesión se mantiene al cerrar y reabrir la app.
 
 ---
 
@@ -96,7 +96,7 @@ Los permisos se comprueban en los repositorios, no solo en la pantalla: ningún 
 
 ### 1. API propia: citas en MockAPI (CRUD completo)
 
-URL del proyecto: `https://6b0bba534c1437f1e5144df7.mockapi.io/api/v1/` (configurada en `data/remote/ApiConfig.kt`). Tiene tres recursos: **`citas`**, **`prestadores`** y **`usuarios`** (cuentas con contraseña cifrada).
+URL del proyecto: `https://6b0bba534c1437f1e5144df7.mockapi.io/api/v1/` (configurada en `data/remote/ApiConfig.kt`). Tiene dos recursos: **`citas`** y **`prestadores`**. Este último guarda los perfiles de veterinarios y cuidadores y también las **cuentas de usuario** (con `registro: "cuenta"` y la contraseña cifrada).
 
 Recurso `citas` (los campos `prestadorId` y `prestadorNombre` indican quién atiende; si faltan, es la Veterinaria Asher):
 
@@ -132,7 +132,7 @@ Antes de enviar, la app vuelve a consultar el horario. Si otra persona lo reserv
 <summary>Usar otro proyecto de MockAPI</summary>
 
 1. Crea un proyecto en <https://mockapi.io> con API Prefix `/api/v1`.
-2. Crea los recursos **`citas`**, **`prestadores`** y **`usuarios`** (basta con dejar el campo `id`: la app envía sus propios campos). Deja **0** registros de ejemplo.
+2. Crea los recursos **`citas`** y **`prestadores`** (basta con dejar el campo `id`: la app envía sus propios campos). Deja **0** registros de ejemplo.
 3. Pega la URL en `app/src/main/java/com/veterinariaasher/app/data/remote/ApiConfig.kt` (debe terminar en `/`).
 </details>
 
@@ -243,7 +243,7 @@ Desde la terminal: `gradlew assembleDebug`.
 
 ### Pruebas unitarias
 
-`gradlew testDebugUnitTest` ejecuta **50 pruebas**:
+`gradlew testDebugUnitTest` ejecuta **51 pruebas**:
 - CRUD de citas y horarios ocupados contra un servidor simulado.
 - Consejos del clima y lectura de la respuesta de Open-Meteo.
 - Orden y horarios de las veterinarias de emergencia.

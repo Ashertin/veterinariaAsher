@@ -2,6 +2,7 @@ package com.veterinariaasher.app.data.repository
 
 import com.veterinariaasher.app.data.local.UsuarioDao
 import com.veterinariaasher.app.data.local.UsuarioEntity
+import com.veterinariaasher.app.data.remote.REGISTRO_CUENTA
 import com.veterinariaasher.app.data.remote.UsuarioApi
 import com.veterinariaasher.app.data.remote.UsuarioDto
 import com.veterinariaasher.app.data.session.Claves
@@ -48,7 +49,8 @@ class UsuarioRepository(
     private suspend fun buscarRemoto(usuario: String): UsuarioDto? {
         val api = api ?: return null
         return try {
-            api.buscar(usuario).firstOrNull { it.usuario == usuario } // MockAPI filtra por coincidencia parcial
+            api.buscar(usuario)
+                .firstOrNull { it.usuario == usuario && it.registro == REGISTRO_CUENTA } // MockAPI filtra por coincidencia parcial
         } catch (e: HttpException) {
             if (e.code() == 404) null else throw e
         }
@@ -118,7 +120,7 @@ class UsuarioRepository(
                 api.crear(UsuarioDto(usuario = u, nombre = nombre.trim(), clave = hash))
             } catch (e: HttpException) {
                 throw IllegalStateException(
-                    if (e.code() == 404) "El servidor aún no tiene el recurso \"usuarios\" (créalo en MockAPI)"
+                    if (e.code() == 404) "El servidor aún no tiene el recurso \"prestadores\" (créalo en MockAPI)"
                     else "No se pudo crear la cuenta en el servidor (error ${e.code()})"
                 )
             }

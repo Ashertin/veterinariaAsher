@@ -77,19 +77,19 @@ class UsuarioRepositoryTest {
     @Test
     fun entrarDesdeOtroTelefono_conLaCuentaDelServidor() = runTest {
         val hash = Claves.hash("secreta")
-        servidor.enqueue(json(200, """[{"id":"7","usuario":"luna","nombre":"Luisa","clave":"$hash"}]"""))
+        servidor.enqueue(json(200, """[{"id":"7","registro":"cuenta","usuario":"luna","nombre":"Luisa","clave":"$hash"}]"""))
         val (repo, dao) = telefono()
 
         val u = repo.iniciarSesion("Luna ", "secreta").getOrThrow()
 
         assertEquals("Luisa", u.nombre)
-        assertEquals("/api/v1/usuarios?usuario=luna", servidor.takeRequest().path)
+        assertEquals("/api/v1/prestadores?usuario=luna&registro=cuenta", servidor.takeRequest().path)
         assertNotNull(dao.buscarPorUsuario("luna")) // queda guardada en este teléfono
     }
 
     @Test
     fun claveIncorrecta_noEntra() = runTest {
-        servidor.enqueue(json(200, """[{"id":"7","usuario":"luna","nombre":"Luisa","clave":"${Claves.hash("secreta")}"}]"""))
+        servidor.enqueue(json(200, """[{"id":"7","registro":"cuenta","usuario":"luna","nombre":"Luisa","clave":"${Claves.hash("secreta")}"}]"""))
         val (repo, _) = telefono()
         assertEquals("Usuario o contraseña incorrectos", repo.iniciarSesion("luna", "otra").exceptionOrNull()?.message)
     }
@@ -115,7 +115,7 @@ class UsuarioRepositoryTest {
 
     @Test
     fun registrar_usuarioQueExisteEnOtroTelefono_seRechaza() = runTest {
-        servidor.enqueue(json(200, """[{"id":"1","usuario":"pepe","clave":"x"}]"""))
+        servidor.enqueue(json(200, """[{"id":"1","registro":"cuenta","usuario":"pepe","clave":"x"}]"""))
         val (repo, _) = telefono()
         assertEquals("El usuario \"pepe\" ya existe, elige otro", repo.registrar("Otro", "pepe", "1234").exceptionOrNull()?.message)
         assertEquals(1, servidor.requestCount) // no se creó nada
@@ -151,19 +151,19 @@ class UsuarioRepositoryTest {
     @Test
     fun cambiarClave_actualizaElServidorYLaClaveViejaDejaDeServir() = runTest {
         val vieja = Claves.hash("1234")
-        servidor.enqueue(json(200, """[{"id":"1","usuario":"asher","nombre":"Asher","clave":"$vieja"}]""")) // login
+        servidor.enqueue(json(200, """[{"id":"1","registro":"cuenta","usuario":"asher","nombre":"Asher","clave":"$vieja"}]""")) // login
         val (repo, dao) = telefono()
         repo.iniciarSesion("asher", "1234").getOrThrow()
         servidor.takeRequest()
 
-        servidor.enqueue(json(200, """[{"id":"1","usuario":"asher","nombre":"Asher","clave":"$vieja"}]""")) // buscar
+        servidor.enqueue(json(200, """[{"id":"1","registro":"cuenta","usuario":"asher","nombre":"Asher","clave":"$vieja"}]""")) // buscar
         servidor.enqueue(json(200, """{"id":"1"}"""))                                                       // PUT
         repo.cambiarClave("1234", "Privada9").getOrThrow()
 
         servidor.takeRequest()
         val put = servidor.takeRequest()
         assertEquals("PUT", put.method)
-        assertEquals("/api/v1/usuarios/1", put.path)
+        assertEquals("/api/v1/prestadores/1", put.path)
         val nuevaLocal = dao.buscarPorUsuario("asher")!!.clave
         assertTrue(Claves.verificar("Privada9", nuevaLocal))
         assertFalse(Claves.verificar("1234", nuevaLocal))
@@ -172,10 +172,10 @@ class UsuarioRepositoryTest {
     @Test
     fun cambiarClave_conLaActualIncorrecta_falla() = runTest {
         val vieja = Claves.hash("1234")
-        servidor.enqueue(json(200, """[{"id":"1","usuario":"asher","nombre":"Asher","clave":"$vieja"}]"""))
+        servidor.enqueue(json(200, """[{"id":"1","registro":"cuenta","usuario":"asher","nombre":"Asher","clave":"$vieja"}]"""))
         val (repo, _) = telefono()
         repo.iniciarSesion("asher", "1234").getOrThrow()
-        servidor.enqueue(json(200, """[{"id":"1","usuario":"asher","nombre":"Asher","clave":"$vieja"}]"""))
+        servidor.enqueue(json(200, """[{"id":"1","registro":"cuenta","usuario":"asher","nombre":"Asher","clave":"$vieja"}]"""))
         assertEquals("La contraseña actual no es correcta", repo.cambiarClave("9999", "Nueva1").exceptionOrNull()?.message)
     }
 }

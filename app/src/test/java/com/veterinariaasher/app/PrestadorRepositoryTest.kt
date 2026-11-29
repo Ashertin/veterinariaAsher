@@ -205,4 +205,20 @@ class PrestadorRepositoryTest {
         servidor.enqueue(json("""{"id":"2","estado":"Atendida"}"""))
         assertTrue(citasDueno.cambiarEstadoComoDueno(todas[0], CitaRepository.ESTADO_ATENDIDA).isSuccess)
     }
+
+    @Test
+    fun lasCuentasDeUsuarioNuncaAparecenComoPrestadores() = runTest {
+        val conCuentas = """[
+          {"id":"1","usuario":"pepa","nombre":"Pepa Paseos","tipo":"CUIDADOR","servicios":["Paseo canino"],"estado":"ACTIVO"},
+          {"id":"2","registro":"cuenta","usuario":"pepa","nombre":"Pepa","clave":"pbkdf2${'$'}x"},
+          {"id":"3","registro":"cuenta","usuario":"dra_luz","nombre":"Luz","clave":"pbkdf2${'$'}y"}
+        ]"""
+        servidor.enqueue(json(conCuentas))
+        assertEquals(listOf("Pepa Paseos"), repo.directorio().getOrThrow().map { it.nombre })
+        servidor.enqueue(json(conCuentas))
+        assertEquals(listOf("Pepa Paseos"), repo.paraServicio("Paseo canino").getOrThrow().map { it.nombre })
+        // dra_luz solo tiene cuenta, no perfil de prestador
+        servidor.enqueue(json(conCuentas))
+        assertNull(repo.miPerfil().getOrThrow())
+    }
 }

@@ -10,6 +10,8 @@ import com.veterinariaasher.app.data.model.ServicioVet
  */
 data class PrestadorDto(
     val id: String? = null,
+    /** "" en perfiles de prestador; "cuenta" en cuentas de usuario guardadas en el mismo recurso */
+    val registro: String = "",
     /** Usuario de la app dueño del perfil */
     val usuario: String = "",
     val nombre: String = "",
