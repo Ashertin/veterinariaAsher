@@ -205,7 +205,7 @@ fun VetNavHost() {
                 CitaFormScreen(
                     citaId = null,
                     servicioInicial = backStack.arguments?.getString("servicio"),
-                    onListo = { navController.irAPestana(Rutas.CITAS) },
+                    onListo = { navController.volverACitas() },
                     onRegistrarMascota = { navController.navigate(Rutas.mascota()) }
                 )
             }
@@ -238,5 +238,20 @@ private fun NavHostController.irAPestana(ruta: String) {
         popUpTo(Rutas.INICIO) { saveState = true } // Inicio siempre es la raíz tras el login
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+/**
+ * Cierra el formulario de cita y muestra la lista de citas (que se recarga al entrar).
+ * Si se llegó desde la pestaña Citas se regresa a ella; si se llegó desde Inicio o
+ * desde un servicio, se abre Citas encima de Inicio. No se restaura estado guardado
+ * para no volver a mostrar el formulario.
+ */
+private fun NavHostController.volverACitas() {
+    if (!popBackStack(Rutas.CITAS, inclusive = false)) {
+        navigate(Rutas.CITAS) {
+            popUpTo(Rutas.INICIO)
+            launchSingleTop = true
+        }
     }
 }
