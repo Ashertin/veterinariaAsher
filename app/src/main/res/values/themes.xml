@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.VeterinariaAsher" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/white</item>
+    <style name="Theme.VeterinariaAsher" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo_splash</item>
+    </style>
+
+    <!-- Splash al abrir la app: el golden retriever sobre azul marino mientras arranca -->
+    <style name="Theme.VeterinariaAsher.Inicio" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/fondo_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/icono_fondo</item>
+        <item name="postSplashScreenTheme">@style/Theme.VeterinariaAsher</item>
     </style>
 </resources>

@@ -3,6 +3,7 @@
     <!-- Colores de marca tomados de la imagen de la veterinaria -->
     <color name="turquesa">#FF028AA8</color>
     <color name="azul_marino">#FF0C3E61</color>
+    <color name="fondo_splash">#FF081E48</color>
     <color name="icono_fondo">#FFAAC8D9</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
