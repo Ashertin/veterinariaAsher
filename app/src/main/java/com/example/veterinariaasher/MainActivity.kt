@@ -92,14 +92,9 @@ fun AppVeterinaria() {
                             onClick = {},
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
                         ) {
-                            Button(
-                                onClick = {},
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
-                            ) {
-                                Text("❤️", fontSize = 16.sp)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Agendar Cita")
-                            }
+                            Text("❤️", fontSize = 16.sp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Agendar Cita")
                         }
                     }
                 }
