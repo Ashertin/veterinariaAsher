@@ -16,4 +16,8 @@ interface UsuarioDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertarTodos(usuarios: List<UsuarioEntity>)
+
+    /** Devuelve -1 si el nombre de usuario ya existe. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertar(usuario: UsuarioEntity): Long
 }

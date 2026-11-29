@@ -43,6 +43,7 @@ import com.example.veterinariaasher.ui.screens.clima.ClimaScreen
 import com.example.veterinariaasher.ui.screens.inicio.InicioScreen
 import com.example.veterinariaasher.ui.screens.inicio.ServicioDetalleScreen
 import com.example.veterinariaasher.ui.screens.login.LoginScreen
+import com.example.veterinariaasher.ui.screens.login.RegistroScreen
 import com.example.veterinariaasher.ui.screens.mascotas.MascotaFormScreen
 import com.example.veterinariaasher.ui.screens.mascotas.MascotasScreen
 
@@ -62,12 +63,13 @@ fun VetNavHost() {
 
     // Si la sesión se cierra, volvemos al login y borramos el historial de pantallas
     LaunchedEffect(sesionId) {
-        if (sesionId == null && rutaActual != null && rutaActual != Rutas.LOGIN && rutaActual != Rutas.BIENVENIDA) {
+        if (sesionId == null && rutaActual != null && rutaActual != Rutas.LOGIN && rutaActual != Rutas.BIENVENIDA && rutaActual != Rutas.REGISTRO) {
             navController.irARaiz(Rutas.LOGIN)
         }
     }
 
-    val enLogin = rutaActual == Rutas.LOGIN || rutaActual == Rutas.BIENVENIDA || rutaActual == null
+    val enLogin = rutaActual == Rutas.LOGIN || rutaActual == Rutas.REGISTRO ||
+        rutaActual == Rutas.BIENVENIDA || rutaActual == null
     val enPestana = pestanas.any { it.ruta == rutaActual }
 
     // Sensor: agitar el teléfono abre la ayuda de emergencia (solo con sesión iniciada)
@@ -141,7 +143,16 @@ fun VetNavHost() {
                 BienvenidaScreen(onComenzar = { navController.navigate(Rutas.LOGIN) })
             }
             composable(Rutas.LOGIN) {
-                LoginScreen(onLoginExitoso = { navController.irARaiz(Rutas.INICIO) })
+                LoginScreen(
+                    onLoginExitoso = { navController.irARaiz(Rutas.INICIO) },
+                    onRegistrarse = { navController.navigate(Rutas.REGISTRO) { launchSingleTop = true } }
+                )
+            }
+            composable(Rutas.REGISTRO) {
+                RegistroScreen(
+                    onRegistrado = { navController.irARaiz(Rutas.INICIO) },
+                    onIrALogin = { navController.popBackStack() }
+                )
             }
             composable(Rutas.INICIO) {
                 InicioScreen(

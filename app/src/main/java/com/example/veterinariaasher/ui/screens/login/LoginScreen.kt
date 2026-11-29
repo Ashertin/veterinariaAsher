@@ -33,7 +33,7 @@ import com.example.veterinariaasher.R
 import com.example.veterinariaasher.appContainer
 
 @Composable
-fun LoginScreen(onLoginExitoso: () -> Unit) {
+fun LoginScreen(onLoginExitoso: () -> Unit, onRegistrarse: () -> Unit) {
     val container = appContainer()
     val vm: LoginViewModel = viewModel(factory = viewModelFactory {
         initializer { LoginViewModel(container.usuarioRepository) }
@@ -126,6 +126,15 @@ fun LoginScreen(onLoginExitoso: () -> Unit) {
             ) {
                 if (vm.cargando) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 else Text("Ingresar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(16.dp))
+            OutlinedButton(
+                onClick = onRegistrarse,
+                enabled = !vm.cargando,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Text("¿Eres nuevo? Regístrate", fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

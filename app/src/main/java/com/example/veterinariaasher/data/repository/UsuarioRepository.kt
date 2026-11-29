@@ -33,6 +33,16 @@ class UsuarioRepository(
         }
     }
 
+    /** Crea una cuenta nueva y deja la sesión iniciada con ella. */
+    suspend fun registrar(nombre: String, usuario: String, clave: String): Result<UsuarioEntity> {
+        asegurarUsuariosDePrueba()
+        val nuevo = UsuarioEntity(usuario = usuario.trim().lowercase(), clave = clave, nombre = nombre.trim())
+        val id = dao.insertar(nuevo)
+        if (id == -1L) return Result.failure(IllegalArgumentException("El usuario \"${nuevo.usuario}\" ya existe, elige otro"))
+        sesion.iniciar(id.toInt())
+        return Result.success(nuevo.copy(id = id.toInt()))
+    }
+
     fun cerrarSesion() = sesion.cerrar()
 
     companion object {
