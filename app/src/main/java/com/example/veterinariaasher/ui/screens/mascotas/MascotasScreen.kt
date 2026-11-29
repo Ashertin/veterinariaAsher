@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.veterinariaasher.appContainer
 import com.example.veterinariaasher.data.local.MascotaEntity
+import com.example.veterinariaasher.data.model.UnidadEdad
 import com.example.veterinariaasher.ui.components.EstadoCargando
 import com.example.veterinariaasher.ui.components.EstadoVacio
 
@@ -66,7 +67,7 @@ private fun TarjetaMascota(mascota: MascotaEntity, onClick: () -> Unit) {
                 Text(mascota.nombre, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text("${mascota.especie} · ${mascota.raza.ifBlank { "Sin raza" }}")
                 Text(
-                    if (mascota.edadAnios == 1) "1 año" else "${mascota.edadAnios} años",
+                    UnidadEdad.texto(mascota.edad, mascota.unidadEdad),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

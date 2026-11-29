@@ -1,5 +1,6 @@
 package com.example.veterinariaasher.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -22,6 +23,9 @@ data class MascotaEntity(
     val nombre: String,
     val especie: String,
     val raza: String,
-    val edadAnios: Int,
+    // La columna conserva su nombre original para no perder los datos ya guardados
+    @ColumnInfo(name = "edadAnios") val edad: Int,
+    /** "Días", "Meses" o "Años" */
+    @ColumnInfo(defaultValue = "Años") val unidadEdad: String = "Años",
     val fotoRuta: String? = null
 )

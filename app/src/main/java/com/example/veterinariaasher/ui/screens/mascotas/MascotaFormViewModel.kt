@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.veterinariaasher.data.local.AlmacenFotos
 import com.example.veterinariaasher.data.local.MascotaEntity
+import com.example.veterinariaasher.data.model.Razas
+import com.example.veterinariaasher.data.model.UnidadEdad
 import com.example.veterinariaasher.data.repository.MascotaRepository
 import kotlinx.coroutines.launch
 
@@ -28,22 +30,57 @@ class MascotaFormViewModel(
     var error by mutableStateOf<String?>(null); private set
 
     var nombre by mutableStateOf("")
-    var especie by mutableStateOf("Perro")
+    /** "Perro", "Gato" u "Otro" */
+    var especie by mutableStateOf("Perro"); private set
+    /** Animal escrito por el usuario cuando la especie es "Otro" (conejo, hámster...) */
+    var otroAnimal by mutableStateOf("")
+    /** Opción elegida en la lista de razas */
     var raza by mutableStateOf("")
+    /** Raza escrita a mano ("Otra raza" o especie "Otro") */
+    var razaEscrita by mutableStateOf("")
     var edad by mutableStateOf("")
+    var unidadEdad by mutableStateOf(UnidadEdad.ANIOS)
     var fotoRuta by mutableStateOf<String?>(null)
+
+    val opcionesRaza: List<String> get() = Razas.opciones(especie)
+    val escribeRaza: Boolean get() = especie == "Otro" || raza == Razas.OTRA
 
     init {
         if (!esNueva) viewModelScope.launch {
             val m = repo.buscar(mascotaId)
-            if (m == null) noEncontrada = true else {
-                original = m
-                nombre = m.nombre; especie = m.especie; raza = m.raza
-                edad = m.edadAnios.toString(); fotoRuta = m.fotoRuta
-            }
+            if (m == null) noEncontrada = true else cargarDatos(m)
             cargando = false
         }
     }
+
+    private fun cargarDatos(m: MascotaEntity) {
+        original = m
+        nombre = m.nombre
+        if (m.especie == "Perro" || m.especie == "Gato") {
+            especie = m.especie
+            when {
+                m.raza.isBlank() -> raza = ""
+                m.raza in Razas.opciones(m.especie) -> raza = m.raza
+                else -> { raza = Razas.OTRA; razaEscrita = m.raza }
+            }
+        } else {
+            especie = "Otro"
+            otroAnimal = m.especie
+            razaEscrita = m.raza
+        }
+        edad = m.edad.toString()
+        unidadEdad = m.unidadEdad
+        fotoRuta = m.fotoRuta
+    }
+
+    fun elegirEspecie(nueva: String) {
+        if (nueva == especie) return
+        especie = nueva
+        raza = ""          // las razas de perro no sirven para gato
+        razaEscrita = ""
+    }
+
+    fun elegirUnidad(nueva: String) { unidadEdad = nueva }
 
     fun ponerFoto(ruta: String) {
         fotosNuevas += ruta
@@ -66,17 +103,29 @@ class MascotaFormViewModel(
     }
 
     val errorNombre get() = if (nombre.isNotEmpty() && nombre.isBlank()) "El nombre es obligatorio" else null
-    val errorEdad get() = edad.toIntOrNull().let {
-        if (edad.isNotEmpty() && (it == null || it !in 0..40)) "Edad entre 0 y 40 años" else null
+    val errorEdad: String?
+        get() {
+            if (edad.isEmpty()) return null
+            val rango = UnidadEdad.rango(unidadEdad)
+            val n = edad.toIntOrNull()
+            return if (n == null || n !in rango) "Entre ${rango.first} y ${rango.last} ${unidadEdad.lowercase()}" else null
+        }
+
+    private fun validar(): String? = when {
+        nombre.isBlank() -> "Escribe el nombre de tu mascota"
+        especie == "Otro" && otroAnimal.isBlank() -> "Escribe qué animal es"
+        especie != "Otro" && raza.isBlank() -> "Elige la raza (si no la sabes, elige ${Razas.CRIOLLO})"
+        raza == Razas.OTRA && razaEscrita.isBlank() -> "Escribe la raza"
+        edad.isBlank() -> "Escribe la edad"
+        errorEdad != null -> "Edad: $errorEdad"
+        else -> null
     }
 
     fun guardar(onListo: () -> Unit) {
         if (guardando) return // evita guardar dos veces
-        val edadNum = edad.toIntOrNull()
-        if (nombre.isBlank() || edadNum == null || edadNum !in 0..40) {
-            error = "Completa el nombre y una edad válida"
-            return
-        }
+        validar()?.let { error = it; return }
+        val especieFinal = if (especie == "Otro") otroAnimal.trim().replaceFirstChar { it.uppercase() } else especie
+        val razaFinal = if (escribeRaza) razaEscrita.trim() else raza
         guardando = true
         error = null
         viewModelScope.launch {
@@ -86,9 +135,10 @@ class MascotaFormViewModel(
                         id = mascotaId,
                         usuarioId = 0, // el repositorio asigna el usuario activo
                         nombre = nombre.trim(),
-                        especie = especie,
-                        raza = raza.trim(),
-                        edadAnios = edadNum,
+                        especie = especieFinal,
+                        raza = razaFinal,
+                        edad = edad.toInt(),
+                        unidadEdad = unidadEdad,
                         fotoRuta = fotoRuta
                     )
                 )
