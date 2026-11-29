@@ -19,6 +19,8 @@ import com.example.veterinariaasher.ui.theme.VeterinariaAsherTheme
 @Composable
 fun InicioScreen(
     nombreUsuario: String,
+    tieneAcelerometro: Boolean,
+    onEmergencia: () -> Unit,
     onAgendarCita: () -> Unit,
     onVerServicio: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -47,11 +49,40 @@ fun InicioScreen(
             }
         }
         item {
+            TarjetaEmergencia(tieneAcelerometro, onEmergencia)
+        }
+        item {
             Text("Nuestros Servicios", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         // Recorremos la colección para no repetir Cards
         items(CatalogoServicios.servicios, key = { it.id }) { servicio ->
             CardServicio(servicio, onVer = { onVerServicio(servicio.id) })
+        }
+    }
+}
+
+@Composable
+private fun TarjetaEmergencia(tieneAcelerometro: Boolean, onEmergencia: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (tieneAcelerometro) "📳" else "🚨", fontSize = 32.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("¿Una emergencia?", fontWeight = FontWeight.Bold)
+                Text(
+                    if (tieneAcelerometro) "Agita el teléfono para pedir ayuda al instante"
+                    else "Tu teléfono no tiene acelerómetro: usa este botón",
+                    fontSize = 13.sp
+                )
+            }
+            Button(
+                onClick = onEmergencia,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+            ) { Text("Ayuda") }
         }
     }
 }
@@ -94,6 +125,6 @@ fun CardServicio(servicio: ServicioVet, onVer: () -> Unit) {
 @Composable
 fun PreviewInicio() {
     VeterinariaAsherTheme {
-        InicioScreen("Asher", onAgendarCita = {}, onVerServicio = {})
+        InicioScreen("Asher", tieneAcelerometro = true, onEmergencia = {}, onAgendarCita = {}, onVerServicio = {})
     }
 }

@@ -9,7 +9,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -24,6 +27,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.veterinariaasher.appContainer
+import com.example.veterinariaasher.ui.components.EmergenciaDialog
+import com.example.veterinariaasher.ui.sensor.EscucharAgitado
 import com.example.veterinariaasher.ui.screens.citas.CitaFormScreen
 import com.example.veterinariaasher.ui.screens.citas.CitasScreen
 import com.example.veterinariaasher.ui.screens.clima.ClimaScreen
@@ -56,6 +61,13 @@ fun VetNavHost() {
 
     val enLogin = rutaActual == Rutas.LOGIN || rutaActual == null
     val enPestana = pestanas.any { it.ruta == rutaActual }
+
+    // Sensor: agitar el teléfono abre la ayuda de emergencia (solo con sesión iniciada)
+    var mostrarEmergencia by rememberSaveable { mutableStateOf(false) }
+    val tieneAcelerometro = EscucharAgitado(habilitado = !enLogin && !mostrarEmergencia) {
+        mostrarEmergencia = true
+    }
+    if (mostrarEmergencia && !enLogin) EmergenciaDialog(onCerrar = { mostrarEmergencia = false })
 
     Scaffold(
         topBar = {
@@ -117,6 +129,8 @@ fun VetNavHost() {
             composable(Rutas.INICIO) {
                 InicioScreen(
                     nombreUsuario = usuario?.nombre ?: "",
+                    tieneAcelerometro = tieneAcelerometro,
+                    onEmergencia = { mostrarEmergencia = true },
                     onAgendarCita = { navController.navigate(Rutas.citaNueva()) },
                     onVerServicio = { navController.navigate(Rutas.servicio(it)) }
                 )
