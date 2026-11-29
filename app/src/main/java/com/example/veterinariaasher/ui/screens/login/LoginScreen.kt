@@ -1,23 +1,36 @@
 package com.example.veterinariaasher.ui.screens.login
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.veterinariaasher.R
 import com.example.veterinariaasher.appContainer
 
 @Composable
@@ -26,58 +39,108 @@ fun LoginScreen(onLoginExitoso: () -> Unit) {
     val vm: LoginViewModel = viewModel(factory = viewModelFactory {
         initializer { LoginViewModel(container.usuarioRepository) }
     })
+    var verClave by remember { mutableStateOf(false) }
 
     Column(
         Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
     ) {
-        Spacer(Modifier.height(48.dp))
-        Text("🐾", fontSize = 72.sp)
-        Text("VetCare Pereira", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        Text("Inicia sesión para ver tus mascotas y citas", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(32.dp))
+        // Encabezado con la foto de la veterinaria y el logo
+        Box(Modifier.fillMaxWidth().height(230.dp)) {
+            Image(
+                painter = painterResource(R.drawable.perro_veterinaria),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0x330C3E61), Color(0xAA0C3E61))))
+            )
+            Image(
+                painter = painterResource(R.drawable.logo_perro),
+                contentDescription = "Logo Veterinaria Asher",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(y = 48.dp)
+                    .size(96.dp)
+                    .clip(CircleShape)
+                    .border(4.dp, MaterialTheme.colorScheme.background, CircleShape)
+            )
+        }
 
-        OutlinedTextField(
-            value = vm.usuario,
-            onValueChange = vm::cambiarUsuario,
-            label = { Text("Usuario") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = vm.clave,
-            onValueChange = vm::cambiarClave,
-            label = { Text("Contraseña") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth()
-        )
-        vm.error?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(it, color = MaterialTheme.colorScheme.error)
-        }
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = { vm.iniciarSesion(onLoginExitoso) },
-            enabled = !vm.cargando,
-            modifier = Modifier.fillMaxWidth().height(50.dp)
+        Column(
+            Modifier.padding(horizontal = 24.dp).padding(top = 60.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (vm.cargando) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-            else Text("Ingresar")
-        }
-        Spacer(Modifier.height(24.dp))
-        Card(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp)) {
-                Text("Usuarios de prueba", fontWeight = FontWeight.Bold)
-                Text("asher / 1234")
-                Text("maria / 1234")
+            Text("¡Hola de nuevo!", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onBackground)
+            Text(
+                "Ingresa para ver tus mascotas y citas",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(28.dp))
+
+            OutlinedTextField(
+                value = vm.usuario,
+                onValueChange = vm::cambiarUsuario,
+                label = { Text("Usuario") },
+                leadingIcon = { Text("👤") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = vm.clave,
+                onValueChange = vm::cambiarClave,
+                label = { Text("Contraseña") },
+                leadingIcon = { Text("🔒") },
+                trailingIcon = {
+                    TextButton(onClick = { verClave = !verClave }) { Text(if (verClave) "Ocultar" else "Ver") }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                visualTransformation = if (verClave) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { vm.iniciarSesion(onLoginExitoso) }),
+                modifier = Modifier.fillMaxWidth()
+            )
+            vm.error?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = { vm.iniciarSesion(onLoginExitoso) },
+                enabled = !vm.cargando,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                if (vm.cargando) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                else Text("Ingresar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(28.dp))
+
+            // Usuarios de prueba para la demostración: tocar uno llena el formulario
+            Text("Usuarios de prueba", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf("asher", "maria").forEach { u ->
+                    OutlinedButton(
+                        onClick = { vm.cambiarUsuario(u); vm.cambiarClave("1234") },
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                    ) { Text("$u / 1234") }
+                }
             }
         }
     }

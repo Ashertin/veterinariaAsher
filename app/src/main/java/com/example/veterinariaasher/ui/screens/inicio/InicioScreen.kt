@@ -1,19 +1,29 @@
 package com.example.veterinariaasher.ui.screens.inicio
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.veterinariaasher.R
 import com.example.veterinariaasher.data.model.CatalogoServicios
 import com.example.veterinariaasher.data.model.ServicioVet
+import com.example.veterinariaasher.data.model.comoPesos
 import com.example.veterinariaasher.ui.theme.VeterinariaAsherTheme
 
 @Composable
@@ -26,33 +36,20 @@ fun InicioScreen(
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
-        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(vertical = 16.dp)
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(16.dp)
     ) {
+        item { Portada(nombreUsuario, onAgendarCita) }
+        item { TarjetaEmergencia(tieneAcelerometro, onEmergencia) }
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(20.dp)) {
-                    Text("¡Hola, $nombreUsuario! 👋", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("¿Cómo está tu peludito hoy?", fontSize = 16.sp)
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = onAgendarCita) {
-                        Text("❤️", fontSize = 16.sp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Agendar Cita")
-                    }
-                }
-            }
-        }
-        item {
-            TarjetaEmergencia(tieneAcelerometro, onEmergencia)
-        }
-        item {
-            Text("Nuestros Servicios", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Nuestros servicios",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(top = 6.dp)
+            )
         }
         // Recorremos la colección para no repetir Cards
         items(CatalogoServicios.servicios, key = { it.id }) { servicio ->
@@ -61,26 +58,73 @@ fun InicioScreen(
     }
 }
 
+/** Tarjeta principal con la foto de la veterinaria, el saludo y el botón para agendar. */
+@Composable
+private fun Portada(nombreUsuario: String, onAgendarCita: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(210.dp)
+            .clip(RoundedCornerShape(28.dp))
+    ) {
+        Image(
+            painter = painterResource(R.drawable.perro_veterinaria),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(listOf(Color(0xE60C3E61), Color(0x660C3E61), Color.Transparent))
+            )
+        )
+        Column(
+            Modifier.align(Alignment.CenterStart).padding(20.dp).fillMaxWidth(0.62f)
+        ) {
+            Text("¡Hola, $nombreUsuario! 👋", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(4.dp))
+            Text("¿Cómo está tu peludito hoy?", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = onAgendarCita,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.tertiary,
+                    contentColor = MaterialTheme.colorScheme.onTertiary
+                ),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("📅  Agendar cita", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
 @Composable
 private fun TarjetaEmergencia(tieneAcelerometro: Boolean, onEmergencia: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (tieneAcelerometro) "📳" else "🚨", fontSize = 32.sp)
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) { Text(if (tieneAcelerometro) "📳" else "🚨", fontSize = 24.sp) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("¿Una emergencia?", fontWeight = FontWeight.Bold)
+                Text("¿Una emergencia?", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                 Text(
                     if (tieneAcelerometro) "Agita el teléfono para pedir ayuda al instante"
                     else "Tu teléfono no tiene acelerómetro: usa este botón",
-                    fontSize = 13.sp
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             Button(
                 onClick = onEmergencia,
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
             ) { Text("Ayuda") }
         }
@@ -92,31 +136,33 @@ fun CardServicio(servicio: ServicioVet, onVer: () -> Unit) {
     Card(
         onClick = onVer,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(4.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+            modifier = Modifier.padding(14.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = servicio.color.copy(alpha = 0.2f)),
-                shape = RoundedCornerShape(12.dp)
+            Box(
+                Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(servicio.color.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center
             ) {
-                Text(servicio.emoji, fontSize = 32.sp, modifier = Modifier.padding(12.dp))
+                Text(servicio.emoji, fontSize = 28.sp)
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(servicio.nombre, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(servicio.nombre, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
                 Text(servicio.descripcion, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Desde ${servicio.precio.comoPesos()}",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
-            Button(
-                onClick = onVer,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = servicio.color)
-            ) {
-                Text("Ver", fontSize = 12.sp)
-            }
+            Text("›", fontSize = 30.sp, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

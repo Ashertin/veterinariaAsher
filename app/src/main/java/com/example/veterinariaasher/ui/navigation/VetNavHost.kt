@@ -1,6 +1,9 @@
 package com.example.veterinariaasher.ui.navigation
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -15,6 +18,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,7 +32,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.veterinariaasher.R
 import com.example.veterinariaasher.appContainer
+import com.example.veterinariaasher.ui.screens.bienvenida.BienvenidaScreen
 import com.example.veterinariaasher.ui.components.EmergenciaDialog
 import com.example.veterinariaasher.ui.sensor.EscucharAgitado
 import com.example.veterinariaasher.ui.screens.citas.CitaFormScreen
@@ -50,16 +58,16 @@ fun VetNavHost() {
     val usuario by container.usuarioRepository.usuarioActivo.collectAsStateWithLifecycle(initialValue = null)
 
     // La pantalla inicial depende de si hay sesión guardada
-    val inicio = remember { if (container.sesion.usuarioId.value == null) Rutas.LOGIN else Rutas.INICIO }
+    val inicio = remember { if (container.sesion.usuarioId.value == null) Rutas.BIENVENIDA else Rutas.INICIO }
 
     // Si la sesión se cierra, volvemos al login y borramos el historial de pantallas
     LaunchedEffect(sesionId) {
-        if (sesionId == null && rutaActual != null && rutaActual != Rutas.LOGIN) {
+        if (sesionId == null && rutaActual != null && rutaActual != Rutas.LOGIN && rutaActual != Rutas.BIENVENIDA) {
             navController.irARaiz(Rutas.LOGIN)
         }
     }
 
-    val enLogin = rutaActual == Rutas.LOGIN || rutaActual == null
+    val enLogin = rutaActual == Rutas.LOGIN || rutaActual == Rutas.BIENVENIDA || rutaActual == null
     val enPestana = pestanas.any { it.ruta == rutaActual }
 
     // Sensor: agitar el teléfono abre la ayuda de emergencia (solo con sesión iniciada)
@@ -75,9 +83,14 @@ fun VetNavHost() {
                 TopAppBar(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("🐾", fontSize = 20.sp)
-                            Spacer(Modifier.width(8.dp))
-                            Text("VetCare - Pereira", fontWeight = FontWeight.Bold)
+                            Image(
+                                painter = painterResource(R.drawable.logo_perro),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(36.dp).clip(CircleShape)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text("Veterinaria Asher", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         }
                     },
                     navigationIcon = {
@@ -88,11 +101,8 @@ fun VetNavHost() {
                         }
                     },
                     actions = {
-                        usuario?.let {
-                            Text("👤 ${it.nombre}", color = MaterialTheme.colorScheme.onPrimary)
-                        }
                         TextButton(onClick = { container.usuarioRepository.cerrarSesion() }) {
-                            Text("Salir", color = MaterialTheme.colorScheme.onPrimary)
+                            Text("Salir ⎋", color = MaterialTheme.colorScheme.onPrimary)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -104,13 +114,17 @@ fun VetNavHost() {
         },
         bottomBar = {
             if (enPestana) {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
                     pestanas.forEach { p ->
                         NavigationBarItem(
                             selected = rutaActual == p.ruta,
                             onClick = { navController.irAPestana(p.ruta) },
-                            icon = { Text(p.emoji, fontSize = 20.sp) },
-                            label = { Text(p.etiqueta) }
+                            icon = { Text(p.emoji, fontSize = 22.sp) },
+                            label = { Text(p.etiqueta, fontWeight = FontWeight.SemiBold) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary
+                            )
                         )
                     }
                 }
@@ -123,6 +137,9 @@ fun VetNavHost() {
             startDestination = inicio,
             modifier = Modifier.padding(innerPadding)
         ) {
+            composable(Rutas.BIENVENIDA) {
+                BienvenidaScreen(onComenzar = { navController.navigate(Rutas.LOGIN) })
+            }
             composable(Rutas.LOGIN) {
                 LoginScreen(onLoginExitoso = { navController.irARaiz(Rutas.INICIO) })
             }
