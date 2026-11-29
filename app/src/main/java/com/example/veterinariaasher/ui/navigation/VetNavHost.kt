@@ -27,6 +27,8 @@ import com.example.veterinariaasher.appContainer
 import com.example.veterinariaasher.ui.screens.inicio.InicioScreen
 import com.example.veterinariaasher.ui.screens.inicio.ServicioDetalleScreen
 import com.example.veterinariaasher.ui.screens.login.LoginScreen
+import com.example.veterinariaasher.ui.screens.mascotas.MascotaFormScreen
+import com.example.veterinariaasher.ui.screens.mascotas.MascotasScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,12 +47,12 @@ fun VetNavHost() {
     // Si la sesión se cierra, volvemos al login y borramos el historial de pantallas
     LaunchedEffect(sesionId) {
         if (sesionId == null && rutaActual != null && rutaActual != Rutas.LOGIN) {
-            navController.irA(Rutas.LOGIN)
+            navController.irARaiz(Rutas.LOGIN)
         }
     }
 
     val enLogin = rutaActual == Rutas.LOGIN || rutaActual == null
-    val puedeVolver = !enLogin && rutaActual != Rutas.INICIO
+    val enPestana = pestanas.any { it.ruta == rutaActual }
 
     Scaffold(
         topBar = {
@@ -64,13 +66,16 @@ fun VetNavHost() {
                         }
                     },
                     navigationIcon = {
-                        if (puedeVolver) {
+                        if (!enPestana) {
                             TextButton(onClick = { navController.navigateUp() }) {
                                 Text("←", fontSize = 22.sp, color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     },
                     actions = {
+                        usuario?.let {
+                            Text("👤 ${it.nombre}", color = MaterialTheme.colorScheme.onPrimary)
+                        }
                         TextButton(onClick = { container.usuarioRepository.cerrarSesion() }) {
                             Text("Salir", color = MaterialTheme.colorScheme.onPrimary)
                         }
@@ -82,6 +87,20 @@ fun VetNavHost() {
                 )
             }
         },
+        bottomBar = {
+            if (enPestana) {
+                NavigationBar {
+                    pestanas.forEach { p ->
+                        NavigationBarItem(
+                            selected = rutaActual == p.ruta,
+                            onClick = { navController.irAPestana(p.ruta) },
+                            icon = { Text(p.emoji, fontSize = 20.sp) },
+                            label = { Text(p.etiqueta) }
+                        )
+                    }
+                }
+            }
+        },
         modifier = Modifier.fillMaxSize()
     ) { innerPadding ->
         NavHost(
@@ -90,7 +109,7 @@ fun VetNavHost() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Rutas.LOGIN) {
-                LoginScreen(onLoginExitoso = { navController.irA(Rutas.INICIO) })
+                LoginScreen(onLoginExitoso = { navController.irARaiz(Rutas.INICIO) })
             }
             composable(Rutas.INICIO) {
                 InicioScreen(
@@ -108,14 +127,38 @@ fun VetNavHost() {
                     onAgendar = { }
                 )
             }
+            composable(Rutas.MASCOTAS) {
+                MascotasScreen(
+                    onNueva = { navController.navigate(Rutas.mascota()) },
+                    onAbrir = { navController.navigate(Rutas.mascota(it)) }
+                )
+            }
+            composable(
+                Rutas.MASCOTA_FORM,
+                arguments = listOf(navArgument("id") { type = NavType.IntType })
+            ) { backStack ->
+                MascotaFormScreen(
+                    mascotaId = backStack.arguments?.getInt("id") ?: 0,
+                    onListo = { navController.popBackStack() }
+                )
+            }
         }
     }
 }
 
 /** Navega a una ruta raíz borrando todo el historial (login / cierre de sesión). */
-private fun NavHostController.irA(ruta: String) {
+private fun NavHostController.irARaiz(ruta: String) {
     navigate(ruta) {
         popUpTo(graph.id) { inclusive = true }
         launchSingleTop = true
+    }
+}
+
+/** Cambia de pestaña sin acumular pantallas repetidas. */
+private fun NavHostController.irAPestana(ruta: String) {
+    navigate(ruta) {
+        popUpTo(Rutas.INICIO) { saveState = true } // Inicio siempre es la raíz tras el login
+        launchSingleTop = true
+        restoreState = true
     }
 }
