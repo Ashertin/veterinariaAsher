@@ -1,6 +1,6 @@
-# 🐾 VetCare Pereira
+# 🐾 Veterinaria Asher
 
-Aplicación Android para la veterinaria **VetCare Pereira**. Los dueños de mascotas pueden registrar a sus animales con foto, agendar y administrar citas en línea, revisar el clima del día con recomendaciones de cuidado y pedir ayuda de emergencia agitando el teléfono.
+Aplicación Android para la **Veterinaria Asher** (Pereira). Los dueños de mascotas pueden registrar a sus animales con foto, agendar y administrar citas en línea, revisar el clima del día con recomendaciones de cuidado y pedir ayuda de emergencia agitando el teléfono.
 
 **Problema:** en una veterinaria de barrio las citas se agendan por teléfono o WhatsApp, se pierden datos de las mascotas y el dueño no sabe qué hacer en una urgencia.
 **Solución:** una app donde cada cliente tiene su cuenta, sus mascotas y sus citas, con información útil para cuidar a su mascota todos los días.
@@ -18,7 +18,7 @@ Aplicación Android para la veterinaria **VetCare Pereira**. Los dueños de masc
 | **Segunda API externa** | **Open-Meteo**: clima actual y de 3 días en Pereira, convertido en consejos de cuidado | `data/remote/ClimaApi.kt`, `data/repository/ClimaRepository.kt`, `ui/screens/clima/` |
 | **Room** | Usuarios y mascotas (con la ruta de su foto) en `vetcare.db`; persisten al cerrar la app | `data/local/` |
 | **Login y multiusuario** | 2 usuarios de prueba. Mascotas y citas dependen del usuario activo | `ui/screens/login/`, `data/session/SesionManager.kt` |
-| **Sensor físico** | **Acelerómetro**: agitar el teléfono abre la ayuda de emergencia veterinaria | `ui/sensor/DetectorAgitado.kt` |
+| **Sensor físico** | **Acelerómetro**: agitar el teléfono abre la pantalla de emergencia con veterinarias reales de Pereira | `ui/sensor/DetectorAgitado.kt`, `ui/screens/emergencia/` |
 | **Cámara** | Foto de la mascota, guardada en el almacenamiento interno y asociada a su registro en Room | `ui/screens/mascotas/SeccionFoto.kt`, `data/local/AlmacenFotos.kt` |
 | **Robustez** | Estados de carga/vacío/error, reintentos, validación, bloqueo de doble envío, permisos, sensor no disponible | ver sección *Robustez* |
 
@@ -88,12 +88,15 @@ Si la URL no está configurada, la pestaña Citas lo indica con un mensaje en lu
 
 ## 📳 Sensor: acelerómetro → emergencia
 
-- Al **agitar el teléfono dos veces seguidas** se abre el diálogo **Emergencia veterinaria 24/7**, con primeros auxilios y el botón **📞 Llamar ahora**, que abre el marcador con la línea de urgencias (no requiere permiso de llamadas).
+- Al **agitar el teléfono dos veces seguidas** (o con el botón **Ayuda** de Inicio) se abre la pantalla **Emergencia veterinaria**.
 - **Para qué sirve:** en una urgencia el dueño está nervioso. Agitar el teléfono es más rápido que buscar el número.
 - **Disponibilidad:** si el teléfono no tiene acelerómetro, la tarjeta de Inicio lo indica y queda el botón **Ayuda**.
 - **Ciclo de vida:** el sensor se registra en `ON_RESUME` y se libera en `ON_PAUSE`, así no gasta batería en segundo plano. Solo funciona con sesión iniciada.
 - Se piden dos sacudidas fuertes (> 2,5 g) en menos de 1 s, y hay una espera de 3 s entre avisos para evitar falsas alarmas.
-- El número está en `ui/components/EmergenciaDialog.kt` (`TELEFONO_URGENCIAS`).
+- La pantalla lista **veterinarias reales de Pereira** con su WhatsApp, verificado en la página oficial de cada clínica (nov. 2026): MascoVet y Animales Mágicos (24 horas), ASVET, Clinimascotas y Felican. Los datos están en `data/model/Veterinarias.kt`.
+- Orden para la urgencia: primero las **abiertas ahora** (según su horario) y luego la **más cercana**, usando la ubicación del teléfono si el usuario da permiso. Sin permiso, la app sigue funcionando.
+- Cada clínica tiene **WhatsApp** (con el mensaje de urgencia ya escrito), **Llamar** (abre el marcador, sin permiso de llamadas) y **Cómo llegar** (Google Maps).
+- Pestaña **Mapa** con OpenStreetMap (osmdroid, sin clave de API) que muestra solo estas veterinarias y la posición del usuario.
 
 ## 📷 Cámara: foto de la mascota
 
@@ -138,7 +141,7 @@ app/src/main/java/com/example/veterinariaasher/
 │   └── session/               # SesionManager (usuario activo)
 └── ui/
     ├── navigation/            # NavHost, rutas y barra inferior
-    ├── components/            # Estados de carga/vacío/error, diálogo de emergencia
+    ├── components/            # Estados de carga/vacío/error
     ├── sensor/                # Detector de agitado (acelerómetro)
     ├── screens/               # login, inicio, mascotas, citas, clima
     └── theme/
@@ -177,7 +180,7 @@ Desde la terminal: `gradlew assembleDebug`.
 3. Inicio → **Vacunación → Agendar** → elige a Toby, la fecha y la hora → la cita aparece en **Citas** (POST + GET).
 4. **Editar** la cita y cambiar la hora (PUT) → **Cancelar cita** (DELETE).
 5. **Clima** → muestra el clima de Pereira y los consejos del día.
-6. **Agita el teléfono** → se abre la ayuda de emergencia.
+6. **Agita el teléfono** → se abre Emergencia con las veterinarias abiertas y más cercanas; toca **WhatsApp** en la primera.
 7. **Salir** → entra como **maria** → no ve a Toby ni las citas de Asher.
 8. Cierra la app por completo y vuelve a abrirla → la sesión, las mascotas y la foto siguen ahí.
 9. Activa el modo avión → la pestaña Citas muestra "Sin conexión" y *Reintentar*.

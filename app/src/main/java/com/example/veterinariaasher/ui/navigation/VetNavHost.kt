@@ -35,11 +35,11 @@ import androidx.navigation.navArgument
 import com.example.veterinariaasher.R
 import com.example.veterinariaasher.appContainer
 import com.example.veterinariaasher.ui.screens.bienvenida.BienvenidaScreen
-import com.example.veterinariaasher.ui.components.EmergenciaDialog
 import com.example.veterinariaasher.ui.sensor.EscucharAgitado
 import com.example.veterinariaasher.ui.screens.citas.CitaFormScreen
 import com.example.veterinariaasher.ui.screens.citas.CitasScreen
 import com.example.veterinariaasher.ui.screens.clima.ClimaScreen
+import com.example.veterinariaasher.ui.screens.emergencia.EmergenciaScreen
 import com.example.veterinariaasher.ui.screens.inicio.InicioScreen
 import com.example.veterinariaasher.ui.screens.inicio.ServicioDetalleScreen
 import com.example.veterinariaasher.ui.screens.login.LoginScreen
@@ -72,12 +72,16 @@ fun VetNavHost() {
         rutaActual == Rutas.BIENVENIDA || rutaActual == null
     val enPestana = pestanas.any { it.ruta == rutaActual }
 
-    // Sensor: agitar el teléfono abre la ayuda de emergencia (solo con sesión iniciada)
-    var mostrarEmergencia by rememberSaveable { mutableStateOf(false) }
-    val tieneAcelerometro = EscucharAgitado(habilitado = !enLogin && !mostrarEmergencia) {
-        mostrarEmergencia = true
+    // Sensor: agitar el teléfono abre la pantalla de emergencia (solo con sesión iniciada)
+    val abrirEmergencia = {
+        if (navController.currentDestination?.route != Rutas.EMERGENCIA) {
+            navController.navigate(Rutas.EMERGENCIA) { launchSingleTop = true }
+        }
     }
-    if (mostrarEmergencia && !enLogin) EmergenciaDialog(onCerrar = { mostrarEmergencia = false })
+    val tieneAcelerometro = EscucharAgitado(
+        habilitado = !enLogin && rutaActual != Rutas.EMERGENCIA,
+        onAgitado = abrirEmergencia
+    )
 
     Scaffold(
         topBar = {
@@ -158,7 +162,7 @@ fun VetNavHost() {
                 InicioScreen(
                     nombreUsuario = usuario?.nombre ?: "",
                     tieneAcelerometro = tieneAcelerometro,
-                    onEmergencia = { mostrarEmergencia = true },
+                    onEmergencia = abrirEmergencia,
                     onAgendarCita = { navController.navigate(Rutas.citaNueva()) },
                     onVerServicio = { navController.navigate(Rutas.servicio(it)) }
                 )
@@ -186,6 +190,9 @@ fun VetNavHost() {
                     mascotaId = backStack.arguments?.getInt("id") ?: 0,
                     onListo = { navController.popBackStack() }
                 )
+            }
+            composable(Rutas.EMERGENCIA) {
+                EmergenciaScreen()
             }
             composable(Rutas.CLIMA) {
                 ClimaScreen(onAgendar = { navController.navigate(Rutas.citaNueva(it)) })

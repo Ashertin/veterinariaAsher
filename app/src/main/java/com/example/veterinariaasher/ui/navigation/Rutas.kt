@@ -13,6 +13,7 @@ object Rutas {
     const val CITA_NUEVA = "cita/nueva?servicio={servicio}"
     const val CITA_EDITAR = "cita/editar/{id}"
     const val CLIMA = "clima"
+    const val EMERGENCIA = "emergencia"
 
     fun servicio(id: Int) = "servicio/$id"
     /** id = 0 crea una mascota nueva */
