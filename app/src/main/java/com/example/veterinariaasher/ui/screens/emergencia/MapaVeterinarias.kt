@@ -10,13 +10,27 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.veterinariaasher.data.model.Veterinaria
 import com.example.veterinariaasher.data.model.VeterinariasPereira
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 
 /**
- * Mapa de OpenStreetMap (osmdroid, sin clave de API) que muestra solo las veterinarias
+ * Mapa estándar de OpenStreetMap. Su política de uso exige que la app se identifique con
+ * un nombre propio (bloquea "com.example...") y que guarde los mapas en caché (osmdroid lo hace).
+ * Se usa un nombre de fuente propio para no reutilizar mapas bloqueados guardados antes.
+ */
+private val MAPA_OSM = XYTileSource(
+    "OsmVeterinariaAsher", 0, 19, 256, ".png",
+    arrayOf("https://tile.openstreetmap.org/"),
+    "© OpenStreetMap contributors"
+)
+
+/** Nombre con el que la app se identifica ante el servidor de mapas. */
+private const val AGENTE_MAPAS = "VeterinariaAsher/1.0 (Android; proyecto universitario)"
+
+/**
+ * Mapa (osmdroid, sin clave de API) que muestra solo las veterinarias
  * de emergencia y, si hay permiso, la posición del usuario.
  */
 @Composable
@@ -30,9 +44,9 @@ fun MapaVeterinarias(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val mapa = remember {
-        Configuration.getInstance().userAgentValue = context.packageName
+        Configuration.getInstance().userAgentValue = AGENTE_MAPAS
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            setTileSource(MAPA_OSM)
             setMultiTouchControls(true)
             controller.setZoom(14.0)
             controller.setCenter(GeoPoint(VeterinariasPereira.CENTRO_LAT, VeterinariasPereira.CENTRO_LON))
