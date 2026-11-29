@@ -40,10 +40,13 @@ fun MascotaEntity.redes(): List<Pair<RedSocial, String>> = listOfNotNull(
 )
 
 /** Botones para abrir cada red social de la mascota. */
+@Composable
+fun BotonesRedes(mascota: MascotaEntity, modifier: Modifier = Modifier) = BotonesRedes(mascota.redes(), modifier)
+
+/** Botones para abrir redes sociales (de una mascota o de un prestador). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BotonesRedes(mascota: MascotaEntity, modifier: Modifier = Modifier) {
-    val redes = mascota.redes()
+fun BotonesRedes(redes: List<Pair<RedSocial, String>>, modifier: Modifier = Modifier) {
     if (redes.isEmpty()) return
     val context = LocalContext.current
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

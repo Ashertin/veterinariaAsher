@@ -34,7 +34,13 @@ import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.ui.components.BotonVolver
 
 @Composable
-fun LoginScreen(onLoginExitoso: () -> Unit, onRegistrarse: () -> Unit, onVolver: () -> Unit) {
+fun LoginScreen(
+    onLoginExitoso: () -> Unit,
+    onRegistrarse: () -> Unit,
+    onVolver: () -> Unit,
+    /** null = dueño de mascota, true = veterinario, false = otro prestador */
+    tipoPrestador: Boolean? = null
+) {
     val container = appContainer()
     val vm: LoginViewModel = viewModel(factory = viewModelFactory {
         initializer { LoginViewModel(container.usuarioRepository) }
@@ -84,7 +90,11 @@ fun LoginScreen(onLoginExitoso: () -> Unit, onRegistrarse: () -> Unit, onVolver:
         ) {
             Text("¡Hola de nuevo!", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onBackground)
             Text(
-                "Ingresa para ver tus mascotas y citas",
+                when (tipoPrestador) {
+                    true -> "Ingresa como veterinario para ver tu agenda"
+                    false -> "Ingresa como prestador para ver tu agenda"
+                    null -> "Ingresa para ver tus mascotas y citas"
+                },
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(28.dp))
@@ -136,7 +146,14 @@ fun LoginScreen(onLoginExitoso: () -> Unit, onRegistrarse: () -> Unit, onVolver:
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text("¿Eres nuevo? Regístrate", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    when (tipoPrestador) {
+                        true -> "¿Eres nuevo? Regístrate como veterinario"
+                        false -> "¿Eres nuevo? Regístrate como prestador"
+                        null -> "¿Eres nuevo? Regístrate"
+                    },
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold
+                )
             }
         }
     }

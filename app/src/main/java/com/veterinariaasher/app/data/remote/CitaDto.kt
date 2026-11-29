@@ -9,5 +9,8 @@ data class CitaDto(
     val fecha: String = "",   // yyyy-MM-dd
     val hora: String = "",    // HH:mm
     val notas: String = "",
-    val estado: String = "Pendiente"
+    val estado: String = "Pendiente",
+    /** Quién atiende la cita. null en citas antiguas = la Veterinaria Asher */
+    val prestadorId: String? = null,
+    val prestadorNombre: String? = null
 )

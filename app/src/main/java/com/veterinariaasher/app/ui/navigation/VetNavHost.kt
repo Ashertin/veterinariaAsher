@@ -46,6 +46,8 @@ import com.veterinariaasher.app.ui.screens.login.LoginScreen
 import com.veterinariaasher.app.ui.screens.login.RegistroScreen
 import com.veterinariaasher.app.ui.screens.mascotas.MascotaFormScreen
 import com.veterinariaasher.app.ui.screens.mascotas.MascotasScreen
+import com.veterinariaasher.app.ui.screens.prestador.MiNegocioScreen
+import com.veterinariaasher.app.ui.screens.prestador.PrestadorFormScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +69,10 @@ fun VetNavHost() {
             navController.irARaiz(Rutas.LOGIN)
         }
     }
+
+    // Lo que eligió en la bienvenida: 0 = dueño de mascota, 1 = veterinario, 2 = otro prestador
+    var tipoInicio by rememberSaveable { mutableStateOf(0) }
+    val tipoPrestadorInicio: Boolean? = when (tipoInicio) { 1 -> true; 2 -> false; else -> null }
 
     val enLogin = rutaActual == Rutas.LOGIN || rutaActual == Rutas.REGISTRO ||
         rutaActual == Rutas.BIENVENIDA || rutaActual == null
@@ -144,11 +150,19 @@ fun VetNavHost() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Rutas.BIENVENIDA) {
-                BienvenidaScreen(onComenzar = { navController.navigate(Rutas.LOGIN) })
+                BienvenidaScreen(onComenzar = { tipo ->
+                    tipoInicio = when (tipo) { true -> 1; false -> 2; null -> 0 }
+                    navController.navigate(Rutas.LOGIN)
+                })
             }
             composable(Rutas.LOGIN) {
                 LoginScreen(
-                    onLoginExitoso = { navController.irARaiz(Rutas.INICIO) },
+                    tipoPrestador = tipoPrestadorInicio,
+                    onLoginExitoso = {
+                        navController.irARaiz(Rutas.INICIO)
+                        // Veterinarios y prestadores entran directo a su panel
+                        if (tipoPrestadorInicio != null) navController.navigate(Rutas.MI_NEGOCIO)
+                    },
                     onRegistrarse = { navController.navigate(Rutas.REGISTRO) { launchSingleTop = true } },
                     onVolver = {
                         // Tras cerrar sesión el login queda solo en el historial: se abre la bienvenida
@@ -159,7 +173,12 @@ fun VetNavHost() {
             }
             composable(Rutas.REGISTRO) {
                 RegistroScreen(
-                    onRegistrado = { navController.irARaiz(Rutas.INICIO) },
+                    tipoInicial = tipoPrestadorInicio,
+                    onRegistrado = { esPrestador ->
+                        navController.irARaiz(Rutas.INICIO)
+                        // Quien se registró como prestador sigue directo a completar su perfil
+                        if (esPrestador != null) navController.navigate(Rutas.prestadorForm(esPrestador))
+                    },
                     onIrALogin = { navController.popBackStack() }
                 )
             }
@@ -168,6 +187,7 @@ fun VetNavHost() {
                     nombreUsuario = usuario?.nombre ?: "",
                     tieneAcelerometro = tieneAcelerometro,
                     onEmergencia = abrirEmergencia,
+                    onMiNegocio = { navController.navigate(Rutas.MI_NEGOCIO) },
                     onAgendarCita = { navController.navigate(Rutas.citaNueva()) },
                     onVerServicio = { navController.navigate(Rutas.servicio(it)) }
                 )
@@ -194,6 +214,27 @@ fun VetNavHost() {
                 MascotaFormScreen(
                     mascotaId = backStack.arguments?.getInt("id") ?: 0,
                     onListo = { navController.popBackStack() }
+                )
+            }
+            composable(Rutas.MI_NEGOCIO) {
+                MiNegocioScreen(
+                    onRegistrar = { navController.navigate(Rutas.prestadorForm(it)) },
+                    onEditar = { navController.navigate(Rutas.prestadorForm()) }
+                )
+            }
+            composable(
+                Rutas.PRESTADOR_FORM,
+                arguments = listOf(navArgument("tipo") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { backStack ->
+                val tipo = backStack.arguments?.getString("tipo")
+                PrestadorFormScreen(
+                    veterinarioInicial = when (tipo) { "vet" -> true; "cuidador" -> false; else -> null },
+                    onListo = {
+                        // Vuelve a Mi negocio (o lo abre si venía del registro de cuenta)
+                        if (!navController.popBackStack(Rutas.MI_NEGOCIO, inclusive = false)) {
+                            navController.navigate(Rutas.MI_NEGOCIO) { popUpTo(Rutas.INICIO) }
+                        }
+                    }
                 )
             }
             composable(Rutas.EMERGENCIA) {

@@ -1,6 +1,6 @@
 # 🐾 Veterinaria Asher
 
-Aplicación Android para la **Veterinaria Asher** de Pereira. Cada dueño tiene su cuenta y registra a sus mascotas con foto, raza y redes sociales. También puede agendar citas en línea sin choques de horario, recibir consejos de cuidado según el clima y, en una urgencia, **agitar el teléfono** para contactar por WhatsApp a veterinarias reales de Pereira, ordenadas por las que están abiertas y más cerca.
+Aplicación Android para la **Veterinaria Asher** de Pereira. Cada dueño tiene su cuenta y registra a sus mascotas con foto, raza y redes sociales. También puede agendar citas en línea con la veterinaria **o con veterinarios y cuidadores independientes de la ciudad** (peluquería, paseos, guardería y entrenamiento), sin choques de horario. Además recibe consejos de cuidado según el clima y, en una urgencia, puede **agitar el teléfono** para contactar por WhatsApp a veterinarias reales de Pereira, ordenadas por las que están abiertas y más cerca.
 
 **Problema:** en una veterinaria de barrio las citas se agendan por teléfono o WhatsApp y a veces se cruzan. Además, los datos de las mascotas se pierden y, en una urgencia nocturna, el dueño no sabe a quién llamar.
 **Solución:** una app donde cada cliente tiene su cuenta, sus mascotas y sus citas, con información útil para cuidar a su mascota todos los días y ayuda inmediata en emergencias.
@@ -16,7 +16,7 @@ Aplicación Android para la **Veterinaria Asher** de Pereira. Cada dueño tiene 
 
 | Requisito | Implementación | Código |
 |---|---|---|
-| **API propia, CRUD remoto** | Citas en **MockAPI**: GET (listar/obtener), POST (agendar), PUT (editar), DELETE (cancelar). Bloquea horarios ya reservados | `data/remote/CitaApi.kt`, `data/repository/CitaRepository.kt`, `ui/screens/citas/` |
+| **API propia, CRUD remoto** | **MockAPI** con dos recursos: **citas** (GET, POST, PUT, DELETE; bloquea horarios ocupados por prestador) y **prestadores** (registro, edición y eliminación de veterinarios y cuidadores) | `data/remote/CitaApi.kt`, `data/repository/CitaRepository.kt`, `ui/screens/citas/` |
 | **Segunda API externa** | **Open-Meteo**: clima actual y de 3 días en Pereira, convertido en consejos de cuidado | `data/remote/ClimaApi.kt`, `data/repository/ClimaRepository.kt`, `ui/screens/clima/` |
 | **Room** | Usuarios y mascotas (foto, raza, edad, redes sociales) en `vetcare.db`, con migraciones que conservan los datos | `data/local/` |
 | **Login y multiusuario** | 2 usuarios de prueba + registro de cuentas nuevas. Mascotas y citas dependen del usuario activo | `ui/screens/login/`, `data/session/SesionManager.kt` |
@@ -36,7 +36,8 @@ Aplicación Android para la **Veterinaria Asher** de Pereira. Cada dueño tiene 
 | **Mascotas** | Lista, crear, editar y eliminar. Especie **Perro / Gato / Otro** (el animal se escribe), **raza** en lista desplegable (6 comunes de perro y 6 de gato, más Criollo y Otra), edad en **días, meses o años**, **foto** y **redes sociales** (TikTok, Instagram, Facebook, YouTube) |
 | **Citas** | Agendar, editar y cancelar en el servidor. Las horas ya reservadas por cualquier usuario aparecen como **Ocupado**. Al guardar sale la confirmación *"¡Tu cita ha sido agendada!"* |
 | **Clima** | Clima de Pereira y consejos de cuidado; algunos abren directamente el formulario de cita del servicio sugerido |
-| **Emergencia** | Veterinarias reales con WhatsApp, llamada, ruta y mapa, ordenadas por abiertas ahora y cercanía |
+| **Emergencia** | Veterinarias reales con WhatsApp, llamada, ruta y mapa, ordenadas por abiertas ahora y cercanía. También aparecen los veterinarios verificados de la app que atienden urgencias |
+| **Mi negocio** | Para veterinarios y cuidadores: perfil, estado de verificación y **agenda** de citas (Confirmar, Atendida, No puedo) |
 
 ---
 
@@ -51,13 +52,32 @@ Se crean automáticamente en Room al abrir la app por primera vez. También se p
 
 ---
 
+## 💼 Veterinarios y cuidadores (prestadores)
+
+Cualquier persona de Pereira puede ofrecer sus servicios desde la app. Se elige al crear la cuenta (*Soy veterinario* u *Ofrezco peluquería, paseos...*) o desde **Inicio → ¿Eres veterinario o cuidador?**
+
+| | Veterinario | Peluquero, paseador, cuidador o entrenador |
+|---|---|---|
+| Servicios | Consulta, vacunación, cirugía, hospitalización, laboratorio y peluquería | Peluquería, **paseo canino**, **guardería** y **entrenamiento** |
+| Requisitos | **Foto del título o tarjeta profesional** (cámara o galería), **número de tarjeta profesional** y **dirección del consultorio** | **Número de cédula** y dirección, o *Atiendo a domicilio* |
+| Estado inicial | **⏳ En revisión** | **✅ Publicado** de inmediato |
+| Urgencias | Puede marcar *Atiendo urgencias* (24 h o en un horario). Aparece en Emergencia **solo cuando está verificado** | — |
+
+- **Verificación:** la Veterinaria Asher revisa el número de tarjeta profesional y, desde MockAPI (recurso `prestadores` → **Data**), cambia `estado` de `PENDIENTE` a `VERIFICADO` (o `RECHAZADO`). La app nunca deja que un usuario se auto-verifique. Si un veterinario verificado cambia su número de tarjeta, vuelve a revisión.
+- **Privacidad:** la foto del título se queda en el teléfono del veterinario; al servidor solo va que la adjuntó. La cédula no se muestra a los clientes (solo la etiqueta *🪪 Identidad registrada*).
+- **Redes sociales:** los prestadores pueden enlazar TikTok, Instagram, Facebook y YouTube para mostrar su trabajo.
+- **Agendar:** al elegir el servicio, el cliente ve **quién lo ofrece** (la Veterinaria Asher primero, luego los verificados) y elige. Cada prestador tiene **su propia agenda**: una hora ocupada con uno puede estar libre con otro.
+- **Mi negocio:** el prestador ve su estado y las citas que le reservaron, y puede marcarlas como **Confirmada**, **Atendida** o **Cancelada por el prestador** (esta última libera el horario).
+
+---
+
 ## 🌐 APIs
 
 ### 1. API propia: citas en MockAPI (CRUD completo)
 
-URL del proyecto: `https://6b0bba534c1437f1e5144df7.mockapi.io/api/v1/` (configurada en `data/remote/ApiConfig.kt`).
+URL del proyecto: `https://6b0bba534c1437f1e5144df7.mockapi.io/api/v1/` (configurada en `data/remote/ApiConfig.kt`). Tiene dos recursos: **`citas`** y **`prestadores`**.
 
-Recurso `citas`:
+Recurso `citas` (los campos `prestadorId` y `prestadorNombre` indican quién atiende; si faltan, es la Veterinaria Asher):
 
 ```json
 {
@@ -68,7 +88,9 @@ Recurso `citas`:
   "fecha": "2026-12-05",
   "hora": "10:00",
   "notas": "Le toca refuerzo de rabia",
-  "estado": "Pendiente"
+  "estado": "Pendiente",
+  "prestadorId": "clinica",
+  "prestadorNombre": "Veterinaria Asher"
 }
 ```
 
@@ -76,7 +98,9 @@ Recurso `citas`:
 |---|---|---|
 | Consultar | `GET /citas?usuario={usuario}` | Pestaña **Citas** (deslizar hacia abajo para actualizar) |
 | Consultar una | `GET /citas/{id}` | Al tocar **Editar** |
-| Horarios ocupados | `GET /citas?fecha={fecha}` | Al elegir la fecha: bloquea las horas ya reservadas (solo se usan las horas, no los datos de otros usuarios) |
+| Horarios ocupados | `GET /citas?fecha={fecha}` | Al elegir la fecha: bloquea las horas ya reservadas **con ese prestador** (solo se usan las horas, no los datos de otros usuarios) |
+| Agenda del prestador | `GET /citas?prestadorId={id}` | **Mi negocio** |
+| Prestadores | `GET/POST/PUT/DELETE /prestadores` | Lista al agendar, perfil en **Mi negocio**, veterinarios de urgencias |
 | Crear | `POST /citas` | **Agendar cita** (Inicio, detalle del servicio, Clima o pestaña Citas) |
 | Actualizar | `PUT /citas/{id}` | **Editar** → Guardar cambios |
 | Eliminar | `DELETE /citas/{id}` | **Cancelar cita** (con confirmación) |
@@ -87,7 +111,7 @@ Antes de enviar, la app vuelve a consultar el horario. Si otra persona lo reserv
 <summary>Usar otro proyecto de MockAPI</summary>
 
 1. Crea un proyecto en <https://mockapi.io> con API Prefix `/api/v1`.
-2. Crea el recurso **`citas`** con los campos `usuario`, `mascota`, `servicio`, `fecha`, `hora`, `notas` y `estado`. Deja **0** registros de ejemplo.
+2. Crea los recursos **`citas`** y **`prestadores`** (basta con dejar el campo `id`: la app envía sus propios campos). Deja **0** registros de ejemplo.
 3. Pega la URL en `app/src/main/java/com/veterinariaasher/app/data/remote/ApiConfig.kt` (debe terminar en `/`).
 </details>
 
@@ -164,16 +188,16 @@ app/src/main/java/com/veterinariaasher/app/
 ├── VetApp.kt                  # Application: crea el AppContainer y los usuarios de prueba
 ├── AppContainer.kt            # Inyección de dependencias manual
 ├── data/
-│   ├── model/                 # Servicios, razas, unidades de edad, redes sociales, veterinarias
+│   ├── model/                 # Servicios, razas, unidades de edad, redes sociales, veterinarias de emergencia
 │   ├── local/                 # Room: VetDatabase, entidades, DAOs, migraciones, AlmacenFotos
-│   ├── remote/                # Retrofit: CitaApi (MockAPI), ClimaApi (Open-Meteo)
-│   ├── repository/            # UsuarioRepository, MascotaRepository, CitaRepository, ClimaRepository
+│   ├── remote/                # Retrofit: CitaApi y PrestadorApi (MockAPI), ClimaApi (Open-Meteo)
+│   ├── repository/            # Usuario, Mascota, Cita, Prestador y Clima Repository
 │   └── session/               # SesionManager (usuario activo)
 └── ui/
     ├── navigation/            # NavHost, rutas y barra inferior
     ├── components/            # Estados de carga/vacío/error, botón Volver, botones de redes
     ├── sensor/                # Detector de agitado (acelerómetro)
-    ├── screens/               # bienvenida, login, inicio, mascotas, citas, clima, emergencia
+    ├── screens/               # bienvenida, login, inicio, mascotas, citas, clima, emergencia, prestador
     └── theme/                 # Colores turquesa / azul marino / dorado de la marca
 ```
 
@@ -198,11 +222,12 @@ Desde la terminal: `gradlew assembleDebug`.
 
 ### Pruebas unitarias
 
-`gradlew testDebugUnitTest` ejecuta **23 pruebas**:
+`gradlew testDebugUnitTest` ejecuta **33 pruebas**:
 - CRUD de citas y horarios ocupados contra un servidor simulado.
 - Consejos del clima y lectura de la respuesta de Open-Meteo.
 - Orden y horarios de las veterinarias de emergencia.
 - Validación de enlaces de redes sociales.
+- Reglas de prestadores: nadie se auto-verifica, los veterinarios en revisión no ofrecen servicios médicos ni aparecen en Emergencias, y los horarios ocupados son por prestador.
 
 ---
 
@@ -214,6 +239,7 @@ Desde la terminal: `gradlew assembleDebug`.
 4. **Editar** la cita y cambiar la hora (PUT) → **Cancelar cita** (DELETE).
 5. **Salir** → entra como **maria**: no ve a Toby ni las citas de Asher. Al agendar el mismo día, la hora de Asher aparece como **Ocupado**.
 6. **Clima** → clima de Pereira y consejos del día.
-7. **Agita el teléfono** → Emergencia con las veterinarias abiertas y más cercanas → **Mapa** → **WhatsApp** en la primera.
-8. Cierra la app por completo y vuelve a abrirla: la sesión, las mascotas y la foto siguen ahí.
-9. Activa el modo avión → Citas y Clima muestran "Sin conexión" y *Reintentar*.
+7. **Salir** → **Regístrate** como *Ofrezco peluquería, paseos...* → completa el perfil con cédula y el servicio **Paseo canino** → queda publicado. Entra como **asher** → **Agendar → Paseo canino**: aparece el nuevo cuidador. Vuelve al cuidador → **Mi negocio**: ve la cita y la marca como **Confirmada**.
+8. **Agita el teléfono** → Emergencia con las veterinarias abiertas y más cercanas → **Mapa** → **WhatsApp** en la primera.
+9. Cierra la app por completo y vuelve a abrirla: la sesión, las mascotas y la foto siguen ahí.
+10. Activa el modo avión → Citas y Clima muestran "Sin conexión" y *Reintentar*.

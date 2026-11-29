@@ -75,8 +75,10 @@ fun MapaVeterinarias(
         update = { m ->
             m.overlays.clear()
             veterinarias.forEach { v ->
+                val lat = v.lat ?: return@forEach // sin ubicación conocida: no va en el mapa
+                val lon = v.lon ?: return@forEach
                 m.overlays += Marker(m).apply {
-                    position = GeoPoint(v.lat, v.lon)
+                    position = GeoPoint(lat, lon)
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                     title = v.nombre
                     snippet = "${v.direccion}<br>${v.horarioTexto}<br>WhatsApp: ${v.whatsapp.first().removePrefix("57")}"

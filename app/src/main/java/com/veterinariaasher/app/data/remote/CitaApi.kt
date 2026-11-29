@@ -12,6 +12,10 @@ interface CitaApi {
     @GET("citas")
     suspend fun porFecha(@Query("fecha") fecha: String): List<CitaDto>
 
+    /** Agenda de un prestador: las citas que le reservaron los clientes. */
+    @GET("citas")
+    suspend fun porPrestador(@Query("prestadorId") prestadorId: String): List<CitaDto>
+
     @GET("citas/{id}")
     suspend fun obtener(@Path("id") id: String): CitaDto
 

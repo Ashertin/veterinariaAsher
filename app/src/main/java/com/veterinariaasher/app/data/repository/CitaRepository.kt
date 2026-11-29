@@ -3,6 +3,8 @@ package com.veterinariaasher.app.data.repository
 import com.veterinariaasher.app.data.remote.ApiConfig
 import com.veterinariaasher.app.data.remote.CitaApi
 import com.veterinariaasher.app.data.remote.CitaDto
+import com.veterinariaasher.app.data.remote.PrestadorDto
+import com.veterinariaasher.app.data.remote.prestadorReal
 import retrofit2.HttpException
 
 class HorarioOcupadoException(fecha: String, hora: String) :
@@ -48,18 +50,24 @@ class CitaRepository(
     }
 
     /**
-     * Horas ya reservadas ese día por CUALQUIER usuario (la veterinaria atiende una cita por horario).
+     * Horas ya reservadas ese día con ese prestador, por CUALQUIER usuario
+     * (cada prestador atiende una cita por horario).
      * [excepto] es el id de la cita que se está editando, para no bloquear su propia hora.
      * Solo se usan las horas: los datos de otros usuarios nunca se muestran.
      */
-    suspend fun horasOcupadas(fecha: String, excepto: String? = null): Result<Set<String>> = runCatching {
+    suspend fun horasOcupadas(
+        fecha: String,
+        prestadorId: String = PrestadorDto.CLINICA_ID,
+        excepto: String? = null
+    ): Result<Set<String>> = runCatching {
         verificarConfiguracion()
-        consultarOcupadas(fecha, excepto)
+        consultarOcupadas(fecha, prestadorId, excepto)
     }
 
-    private suspend fun consultarOcupadas(fecha: String, excepto: String?): Set<String> = try {
+    private suspend fun consultarOcupadas(fecha: String, prestadorId: String, excepto: String?): Set<String> = try {
         api.porFecha(fecha)
-            .filter { it.fecha == fecha && it.id != excepto } // MockAPI filtra por coincidencia parcial
+            .filter { it.fecha == fecha && it.prestadorReal == prestadorId && it.id != excepto } // MockAPI filtra por coincidencia parcial
+            .filter { it.estado != ESTADO_CANCELADA }
             .map { it.hora }
             .toSet()
     } catch (e: HttpException) {
@@ -70,15 +78,45 @@ class CitaRepository(
         verificarConfiguracion()
         val propia = cita.copy(usuario = usuarioActual())
         // Se vuelve a revisar justo antes de enviar, por si otra persona tomó el horario
-        if (propia.hora in consultarOcupadas(propia.fecha, propia.id)) {
+        if (propia.hora in consultarOcupadas(propia.fecha, propia.prestadorReal, propia.id)) {
             throw HorarioOcupadoException(propia.fecha, propia.hora)
         }
         if (propia.id == null) api.crear(propia) else api.actualizar(propia.id, propia)
+    }
+
+    /** Citas que los clientes reservaron con este prestador (su agenda). */
+    suspend fun agenda(prestadorId: String): Result<List<CitaDto>> = runCatching {
+        verificarConfiguracion()
+        try {
+            api.porPrestador(prestadorId)
+                .filter { it.prestadorId == prestadorId }
+                .sortedWith(compareBy({ it.fecha }, { it.hora }))
+        } catch (e: HttpException) {
+            if (e.code() == 404) emptyList() else throw e
+        }
+    }
+
+    /**
+     * El prestador cambia el estado de una cita de su agenda (Confirmada, Atendida, Cancelada).
+     * No toca los demás datos ni el usuario dueño de la cita.
+     */
+    suspend fun cambiarEstadoComoPrestador(cita: CitaDto, miPrestadorId: String, estado: String): Result<CitaDto> = runCatching {
+        verificarConfiguracion()
+        val id = checkNotNull(cita.id) { "Cita sin id" }
+        check(cita.prestadorId == miPrestadorId) { "Esta cita no es de tu agenda" }
+        api.actualizar(id, cita.copy(estado = estado))
     }
 
     suspend fun eliminar(id: String): Result<Unit> = runCatching {
         verificarConfiguracion()
         val respuesta = api.eliminar(id)
         if (!respuesta.isSuccessful) throw HttpException(respuesta)
+    }
+
+    companion object {
+        const val ESTADO_PENDIENTE = "Pendiente"
+        const val ESTADO_CONFIRMADA = "Confirmada"
+        const val ESTADO_ATENDIDA = "Atendida"
+        const val ESTADO_CANCELADA = "Cancelada por el prestador"
     }
 }

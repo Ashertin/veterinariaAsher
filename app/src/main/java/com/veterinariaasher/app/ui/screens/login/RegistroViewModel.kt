@@ -13,6 +13,8 @@ class RegistroViewModel(private val repo: UsuarioRepository) : ViewModel() {
     var usuario by mutableStateOf("")
     var clave by mutableStateOf("")
     var confirmar by mutableStateOf("")
+    /** null = dueño de mascota, true = veterinario, false = peluquero/paseador/cuidador */
+    var tipoPrestador by mutableStateOf<Boolean?>(null)
 
     var error by mutableStateOf<String?>(null); private set
     var cargando by mutableStateOf(false); private set
@@ -28,7 +30,7 @@ class RegistroViewModel(private val repo: UsuarioRepository) : ViewModel() {
     val errorClave: String? get() = if (clave.isNotEmpty() && clave.length < 4) "Mínimo 4 caracteres" else null
     val errorConfirmar: String? get() = if (confirmar.isNotEmpty() && confirmar != clave) "Las contraseñas no coinciden" else null
 
-    fun registrar(onExito: () -> Unit) {
+    fun registrar(onExito: (tipoPrestador: Boolean?) -> Unit) {
         if (cargando) return // evita crear la cuenta dos veces
         error = when {
             nombre.isBlank() -> "Escribe tu nombre"
@@ -44,7 +46,7 @@ class RegistroViewModel(private val repo: UsuarioRepository) : ViewModel() {
         cargando = true
         viewModelScope.launch {
             repo.registrar(nombre, usuario, clave)
-                .onSuccess { onExito() }
+                .onSuccess { onExito(tipoPrestador) }
                 .onFailure { error = it.message }
             cargando = false
         }

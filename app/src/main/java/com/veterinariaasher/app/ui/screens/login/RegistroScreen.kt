@@ -33,12 +33,18 @@ import com.veterinariaasher.app.ui.components.BotonVolver
 
 /** Crear una cuenta nueva. Al terminar, la sesión queda iniciada. */
 @Composable
-fun RegistroScreen(onRegistrado: () -> Unit, onIrALogin: () -> Unit) {
+fun RegistroScreen(
+    onRegistrado: (tipoPrestador: Boolean?) -> Unit,
+    onIrALogin: () -> Unit,
+    tipoInicial: Boolean? = null
+) {
     val container = appContainer()
     val vm: RegistroViewModel = viewModel(factory = viewModelFactory {
         initializer { RegistroViewModel(container.usuarioRepository) }
     })
     var verClave by remember { mutableStateOf(false) }
+    // El tipo elegido en la bienvenida llega ya marcado (se puede cambiar)
+    LaunchedEffect(Unit) { if (vm.nombre.isEmpty() && vm.usuario.isEmpty()) vm.tipoPrestador = tipoInicial }
 
     Column(
         Modifier
@@ -58,7 +64,30 @@ fun RegistroScreen(onRegistrado: () -> Unit, onIrALogin: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text("Crea tu cuenta", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onBackground)
         Text("Registra a tus mascotas y agenda sus citas", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
+
+        // Tipo de cuenta: dueño o prestador de servicios
+        Text("¿Cómo usarás la app?", fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(6.dp))
+        listOf(
+            null to "🐶 Tengo mascotas",
+            true to "🩺 Soy veterinario",
+            false to "✂️ Ofrezco peluquería, paseos, guardería o entrenamiento"
+        ).forEach { (tipo, texto) ->
+            FilterChip(
+                selected = vm.tipoPrestador == tipo,
+                onClick = { vm.tipoPrestador = tipo },
+                label = { Text(texto) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (vm.tipoPrestador != null) {
+            Text(
+                "Después de crear tu cuenta completarás tu perfil de prestador. Igual podrás registrar tus mascotas.",
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
             value = vm.nombre,

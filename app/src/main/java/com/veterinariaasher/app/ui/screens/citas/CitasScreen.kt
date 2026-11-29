@@ -107,6 +107,8 @@ private fun TarjetaCita(
                 Column(Modifier.weight(1f)) {
                     Text(cita.servicio, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text("🐾 ${cita.mascota}")
+                    Text("👤 Con: ${cita.prestadorNombre ?: "Veterinaria Asher"}", fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.primary)
                 }
                 AssistChip(onClick = {}, label = { Text(cita.estado) })
             }

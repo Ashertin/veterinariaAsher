@@ -26,7 +26,8 @@ import com.veterinariaasher.app.ui.theme.VeterinariaAsherTheme
 
 /** Primera pantalla: presenta la veterinaria antes de pedir el inicio de sesión. */
 @Composable
-fun BienvenidaScreen(onComenzar: () -> Unit) {
+/** [onComenzar] recibe null = dueño de mascota, true = veterinario, false = otro prestador. */
+fun BienvenidaScreen(onComenzar: (tipoPrestador: Boolean?) -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -68,13 +69,33 @@ fun BienvenidaScreen(onComenzar: () -> Unit) {
             Beneficio("🌤️", "Cuidados según el clima", "Consejos diarios para Pereira")
             Beneficio("📳", "Emergencias 24/7", "Agita el teléfono y te ayudamos")
 
+            Beneficio("💼", "Veterinarios y cuidadores", "Ofrece tus servicios y recibe citas")
+
+            // Comenzar: cada tipo de usuario elige su camino
             Spacer(Modifier.height(8.dp))
+            Text("¿Cómo quieres usar la app?", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground)
             Button(
-                onClick = onComenzar,
+                onClick = { onComenzar(null) },
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) {
-                Text("Comenzar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("🐶  Tengo mascotas", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(
+                onClick = { onComenzar(true) },
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Text("🩺  Soy veterinario", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(
+                onClick = { onComenzar(false) },
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            ) {
+                Text("✂️  Ofrezco peluquería, paseos, guardería o entrenamiento",
+                    fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
             Text(
                 "Pereira, Risaralda",

@@ -14,6 +14,9 @@ object Rutas {
     const val CITA_EDITAR = "cita/editar/{id}"
     const val CLIMA = "clima"
     const val EMERGENCIA = "emergencia"
+    const val MI_NEGOCIO = "mi_negocio"
+    /** tipo: "vet", "cuidador" o vacío (perfil existente) */
+    const val PRESTADOR_FORM = "prestador?tipo={tipo}"
 
     fun servicio(id: Int) = "servicio/$id"
     /** id = 0 crea una mascota nueva */
@@ -21,6 +24,11 @@ object Rutas {
     fun citaNueva(servicio: String? = null) =
         if (servicio == null) "cita/nueva" else "cita/nueva?servicio=${android.net.Uri.encode(servicio)}"
     fun citaEditar(id: String) = "cita/editar/$id"
+    fun prestadorForm(veterinario: Boolean? = null) = when (veterinario) {
+        true -> "prestador?tipo=vet"
+        false -> "prestador?tipo=cuidador"
+        null -> "prestador"
+    }
 }
 
 /** Pestañas de la barra inferior */

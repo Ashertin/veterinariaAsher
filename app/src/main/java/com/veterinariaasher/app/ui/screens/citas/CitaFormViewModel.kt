@@ -8,7 +8,11 @@ import androidx.lifecycle.viewModelScope
 import com.veterinariaasher.app.data.local.MascotaEntity
 import com.veterinariaasher.app.data.remote.CitaDto
 import com.veterinariaasher.app.data.remote.mensajeAmigable
+import com.veterinariaasher.app.data.model.CatalogoServicios
+import com.veterinariaasher.app.data.remote.PrestadorDto
+import com.veterinariaasher.app.data.remote.prestadorReal
 import com.veterinariaasher.app.data.repository.CitaRepository
+import com.veterinariaasher.app.data.repository.PrestadorRepository
 import com.veterinariaasher.app.data.repository.HorarioOcupadoException
 import com.veterinariaasher.app.data.repository.MascotaRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,6 +28,7 @@ import java.util.Locale
 class CitaFormViewModel(
     private val citas: CitaRepository,
     mascotas: MascotaRepository,
+    private val prestadores: PrestadorRepository,
     private val citaId: String?,
     servicioInicial: String?
 ) : ViewModel() {
@@ -44,7 +49,7 @@ class CitaFormViewModel(
     var citaConfirmada by mutableStateOf<CitaDto?>(null); private set
 
     var mascota by mutableStateOf("")
-    var servicio by mutableStateOf(servicioInicial ?: "")
+    var servicio by mutableStateOf(servicioInicial ?: ""); private set
     var fecha by mutableStateOf(""); private set
     var hora by mutableStateOf("")
     var notas by mutableStateOf("")
@@ -54,7 +59,59 @@ class CitaFormViewModel(
     var cargandoHoras by mutableStateOf(false); private set
     var errorHoras by mutableStateOf<String?>(null); private set
 
-    init { if (!esNueva) cargar() }
+    // Quién atiende: la Veterinaria Asher o un veterinario/cuidador registrado
+    var opcionesPrestador by mutableStateOf<List<PrestadorDto>?>(null); private set
+    var cargandoPrestadores by mutableStateOf(false); private set
+    var errorPrestadores by mutableStateOf<String?>(null); private set
+    var prestador by mutableStateOf<PrestadorDto?>(null); private set
+
+    init {
+        if (!esNueva) cargar() else if (servicio.isNotBlank()) cargarPrestadores()
+    }
+
+    fun elegirServicio(nuevo: String) {
+        if (nuevo == servicio) return
+        servicio = nuevo
+        cargarPrestadores()
+    }
+
+    /** Consulta quién ofrece el servicio elegido. */
+    fun cargarPrestadores() {
+        if (servicio.isBlank()) return
+        val deServicio = servicio
+        val anteriorId = prestador?.id ?: original?.prestadorReal
+        cargandoPrestadores = true
+        errorPrestadores = null
+        viewModelScope.launch {
+            prestadores.paraServicio(deServicio)
+                .onSuccess { lista ->
+                    if (deServicio != servicio) return@onSuccess
+                    opcionesPrestador = lista
+                    // Conserva el elegido si sigue disponible; si no, propone la Veterinaria Asher o el único que haya
+                    val nuevo = lista.firstOrNull { it.id == anteriorId }
+                        ?: lista.firstOrNull { it.id == PrestadorDto.CLINICA_ID }
+                        ?: lista.singleOrNull()
+                    elegirPrestador(nuevo)
+                }
+                .onFailure {
+                    // Sin conexión a la lista de prestadores la clínica sigue disponible para sus servicios
+                    val clinica = listOf(PrestadorDto.CLINICA).filter { c ->
+                        CatalogoServicios.porNombre(deServicio)?.let(c::puedeOfrecer) == true
+                    }
+                    opcionesPrestador = clinica
+                    errorPrestadores = "No se pudo cargar la lista de prestadores: ${it.mensajeAmigable()}"
+                    elegirPrestador(clinica.firstOrNull())
+                }
+            cargandoPrestadores = false
+        }
+    }
+
+    fun elegirPrestador(nuevo: PrestadorDto?) {
+        val cambio = nuevo?.id != prestador?.id
+        prestador = nuevo
+        if (nuevo == null) { horasOcupadas = emptySet(); hora = "" }
+        else if (cambio || horasOcupadas.isEmpty()) cargarHoras()
+    }
 
     fun elegirFecha(nueva: String) {
         if (nueva == fecha) return
@@ -62,16 +119,17 @@ class CitaFormViewModel(
         cargarHoras()
     }
 
-    /** Consulta en el servidor qué horas de esa fecha ya reservó cualquier usuario. */
+    /** Consulta en el servidor qué horas de esa fecha ya le reservaron al prestador elegido. */
     fun cargarHoras() {
         if (fecha.isBlank()) return
+        val conQuien = prestador?.id ?: return
         val dia = fecha
         cargandoHoras = true
         errorHoras = null
         viewModelScope.launch {
-            citas.horasOcupadas(dia, excepto = original?.id)
+            citas.horasOcupadas(dia, prestadorId = conQuien, excepto = original?.id)
                 .onSuccess { ocupadas ->
-                    if (dia != fecha) return@onSuccess // el usuario ya cambió de fecha
+                    if (dia != fecha || conQuien != prestador?.id) return@onSuccess // ya cambió de fecha o de prestador
                     horasOcupadas = ocupadas
                     if (!horaDisponible(hora)) hora = "" // la hora elegida ya no sirve
                 }
@@ -96,7 +154,7 @@ class CitaFormViewModel(
                     original = it
                     mascota = it.mascota; servicio = it.servicio
                     fecha = it.fecha; hora = it.hora; notas = it.notas
-                    cargarHoras()
+                    cargarPrestadores() // elige su prestador y luego carga los horarios
                 }
                 .onFailure { errorCarga = it.mensajeAmigable() }
             cargando = false
@@ -106,6 +164,7 @@ class CitaFormViewModel(
     fun validar(): String? = when {
         mascota.isBlank() -> "Elige la mascota"
         servicio.isBlank() -> "Elige el servicio"
+        prestador == null -> "Elige quién atiende a tu mascota"
         fecha.isBlank() -> "Elige la fecha"
         fecha < hoy() -> "La fecha no puede ser anterior a hoy"
         hora.isBlank() -> "Elige la hora"
@@ -121,7 +180,8 @@ class CitaFormViewModel(
         enviando = true
         error = null
         val cita = (original ?: CitaDto()).copy(
-            mascota = mascota, servicio = servicio, fecha = fecha, hora = hora, notas = notas.trim()
+            mascota = mascota, servicio = servicio, fecha = fecha, hora = hora, notas = notas.trim(),
+            prestadorId = prestador?.id, prestadorNombre = prestador?.nombre
         )
         viewModelScope.launch {
             citas.guardar(cita)

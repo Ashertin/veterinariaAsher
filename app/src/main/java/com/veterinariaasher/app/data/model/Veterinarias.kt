@@ -11,8 +11,9 @@ import kotlin.math.*
 data class Veterinaria(
     val nombre: String,
     val direccion: String,
-    val lat: Double,
-    val lon: Double,
+    /** null si no se conoce la ubicación (p. ej. veterinario a domicilio registrado en la app) */
+    val lat: Double?,
+    val lon: Double?,
     /** Números de WhatsApp con indicativo de país, sin + ni espacios (ej. 573001234567) */
     val whatsapp: List<String>,
     val telefono: String? = null,
@@ -21,7 +22,9 @@ data class Veterinaria(
     val urgencias24h: Boolean = false,
     /** Por día (Calendar.MONDAY..SUNDAY) la hora de apertura y cierre en minutos; null = horario sin confirmar */
     val horario: Map<Int, IntRange>? = null,
-    val fuente: String
+    val fuente: String,
+    /** true si es un veterinario verificado que se registró en la app */
+    val registradoEnApp: Boolean = false
 ) {
     /** true / false, o null si no se conoce el horario. */
     fun abiertaAhora(ahora: Calendar = Calendar.getInstance()): Boolean? {
@@ -32,8 +35,10 @@ data class Veterinaria(
         return minutos in rango
     }
 
-    /** Distancia en km (fórmula de Haversine). */
-    fun distanciaKm(lat2: Double, lon2: Double): Double {
+    /** Distancia en km (fórmula de Haversine), o null si no se conoce su ubicación. */
+    fun distanciaKm(lat2: Double, lon2: Double): Double? {
+        val lat = lat ?: return null
+        val lon = lon ?: return null
         val r = 6371.0
         val dLat = Math.toRadians(lat2 - lat)
         val dLon = Math.toRadians(lon2 - lon)
@@ -103,12 +108,17 @@ object VeterinariasPereira {
      * Orden para una emergencia: primero las abiertas ahora, luego las de horario
      * desconocido y al final las cerradas; dentro de cada grupo, la más cercana primero.
      */
-    fun ordenadas(lat: Double?, lon: Double?, ahora: Calendar = Calendar.getInstance()): List<Veterinaria> =
-        lista.sortedWith(
+    fun ordenadas(
+        lat: Double?,
+        lon: Double?,
+        ahora: Calendar = Calendar.getInstance(),
+        registradas: List<Veterinaria> = emptyList()
+    ): List<Veterinaria> =
+        (lista + registradas).sortedWith(
             compareBy<Veterinaria>({
                 when (it.abiertaAhora(ahora)) { true -> 0; null -> 1; false -> 2 }
             }, {
-                if (lat != null && lon != null) it.distanciaKm(lat, lon) else 0.0
+                if (lat != null && lon != null) it.distanciaKm(lat, lon) ?: Double.MAX_VALUE else 0.0
             })
         )
 }

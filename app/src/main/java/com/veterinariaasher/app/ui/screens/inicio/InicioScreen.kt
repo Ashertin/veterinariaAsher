@@ -31,6 +31,7 @@ fun InicioScreen(
     nombreUsuario: String,
     tieneAcelerometro: Boolean,
     onEmergencia: () -> Unit,
+    onMiNegocio: () -> Unit,
     onAgendarCita: () -> Unit,
     onVerServicio: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -42,6 +43,7 @@ fun InicioScreen(
     ) {
         item { Portada(nombreUsuario, onAgendarCita) }
         item { TarjetaEmergencia(tieneAcelerometro, onEmergencia) }
+        item { TarjetaNegocio(onMiNegocio) }
         item {
             Text(
                 "Nuestros servicios",
@@ -96,6 +98,29 @@ private fun Portada(nombreUsuario: String, onAgendarCita: () -> Unit) {
             ) {
                 Text("📅  Agendar cita", fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+/** Invita a veterinarios y cuidadores a ofrecer sus servicios (o abre su panel). */
+@Composable
+private fun TarjetaNegocio(onMiNegocio: () -> Unit) {
+    Card(
+        onClick = onMiNegocio,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("💼", fontSize = 30.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("¿Eres veterinario o cuidador?", fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer)
+                Text("Ofrece tus servicios y recibe citas · Mi negocio", fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer)
+            }
+            Text("›", fontSize = 28.sp, color = MaterialTheme.colorScheme.onTertiaryContainer)
         }
     }
 }
@@ -171,6 +196,6 @@ fun CardServicio(servicio: ServicioVet, onVer: () -> Unit) {
 @Composable
 fun PreviewInicio() {
     VeterinariaAsherTheme {
-        InicioScreen("Asher", tieneAcelerometro = true, onEmergencia = {}, onAgendarCita = {}, onVerServicio = {})
+        InicioScreen("Asher", tieneAcelerometro = true, onEmergencia = {}, onMiNegocio = {}, onAgendarCita = {}, onVerServicio = {})
     }
 }

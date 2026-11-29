@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -24,14 +25,37 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.veterinariaasher.app.data.local.AlmacenFotos
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/**
- * Foto de la mascota: pide el permiso de cámara, abre la cámara del teléfono
- * y guarda la imagen en el almacenamiento interno de la app.
- */
+/** Foto de la mascota en su formulario. */
 @Composable
 fun SeccionFoto(vm: MascotaFormViewModel) {
+    CapturaFoto(
+        fotoRuta = vm.fotoRuta,
+        motivo = "la foto de tu mascota",
+        onFoto = vm::ponerFoto,
+        onQuitar = vm::quitarFoto
+    ) { FotoMascota(vm.fotoRuta, vm.especie, Modifier.size(160.dp)) }
+}
+
+/**
+ * Captura de una foto reutilizable (mascota, título profesional...): pide el permiso de cámara,
+ * abre la cámara del teléfono y guarda la imagen en el almacenamiento interno de la app.
+ * Con [permitirGaleria] también deja elegir una foto que ya esté en el teléfono.
+ */
+@Composable
+fun CapturaFoto(
+    fotoRuta: String?,
+    motivo: String,
+    onFoto: (String) -> Unit,
+    onQuitar: () -> Unit,
+    permitirGaleria: Boolean = false,
+    vista: @Composable () -> Unit
+) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     // Ruta del archivo que la cámara está llenando (sobrevive a la rotación de pantalla)
     var rutaPendiente by rememberSaveable { mutableStateOf<String?>(null) }
     var mensaje by remember { mutableStateOf<String?>(null) }
@@ -41,7 +65,7 @@ fun SeccionFoto(vm: MascotaFormViewModel) {
         val ruta = rutaPendiente
         rutaPendiente = null
         if (ok && ruta != null && File(ruta).length() > 0) {
-            vm.ponerFoto(ruta)
+            onFoto(ruta)
             mensaje = null
         } else {
             AlmacenFotos.borrar(ruta) // el usuario canceló: no dejamos archivos vacíos
@@ -70,12 +94,29 @@ fun SeccionFoto(vm: MascotaFormViewModel) {
             val actividad = context.buscarActividad()
             permisoBloqueado = actividad != null &&
                 !ActivityCompat.shouldShowRequestPermissionRationale(actividad, Manifest.permission.CAMERA)
-            mensaje = "Sin permiso de cámara no podemos tomar la foto de tu mascota"
+            mensaje = "Sin permiso de cámara no podemos tomar $motivo"
+        }
+    }
+
+    // Galería: no necesita permisos (selector de fotos del sistema). Se copia al almacenamiento de la app.
+    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ruta = withContext(Dispatchers.IO) {
+                runCatching {
+                    val destino = AlmacenFotos.nuevoArchivo(context)
+                    context.contentResolver.openInputStream(uri)!!.use { entrada ->
+                        destino.outputStream().use { entrada.copyTo(it) }
+                    }
+                    destino.absolutePath
+                }.getOrNull()
+            }
+            if (ruta != null) { onFoto(ruta); mensaje = null } else mensaje = "No se pudo leer esa imagen"
         }
     }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        FotoMascota(vm.fotoRuta, vm.especie, Modifier.size(160.dp))
+        vista()
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(onClick = {
@@ -83,10 +124,15 @@ fun SeccionFoto(vm: MascotaFormViewModel) {
                     PackageManager.PERMISSION_GRANTED
                 if (tienePermiso) abrirCamara() else permiso.launch(Manifest.permission.CAMERA)
             }) {
-                Text(if (vm.fotoRuta == null) "📷 Tomar foto" else "📷 Cambiar foto")
+                Text(if (fotoRuta == null) "📷 Tomar foto" else "📷 Cambiar foto")
             }
-            if (vm.fotoRuta != null) {
-                TextButton(onClick = { vm.quitarFoto() }) { Text("Quitar") }
+            if (permitirGaleria) {
+                OutlinedButton(onClick = {
+                    galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }) { Text("🖼️ Galería") }
+            }
+            if (fotoRuta != null) {
+                TextButton(onClick = onQuitar) { Text("Quitar") }
             }
         }
         mensaje?.let {

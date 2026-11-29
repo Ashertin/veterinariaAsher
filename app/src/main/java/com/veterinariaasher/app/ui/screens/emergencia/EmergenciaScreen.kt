@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.data.model.Veterinaria
 import com.veterinariaasher.app.data.model.VeterinariasPereira
 import java.util.Locale
@@ -38,8 +39,15 @@ fun EmergenciaScreen() {
     var verMapa by rememberSaveable { mutableStateOf(false) }
     var verPrimerosAuxilios by rememberSaveable { mutableStateOf(false) }
 
-    // Se recalcula cuando llega la ubicación
-    val lista = remember(pos) { VeterinariasPereira.ordenadas(pos?.lat, pos?.lon) }
+    // Veterinarios verificados de la app que atienden urgencias (si no hay internet, se muestran solo las clínicas)
+    val container = appContainer()
+    var registradas by remember { mutableStateOf<List<Veterinaria>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        container.prestadorRepository.paraEmergencias().onSuccess { registradas = it }
+    }
+
+    // Se recalcula cuando llega la ubicación o los veterinarios registrados
+    val lista = remember(pos, registradas) { VeterinariasPereira.ordenadas(pos?.lat, pos?.lon, registradas = registradas) }
 
     LazyColumn(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -152,8 +160,8 @@ private fun TarjetaVeterinaria(vet: Veterinaria, pos: EstadoUbicacion.Lista?, co
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(vet.nombre, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                if (pos != null) {
-                    val km = vet.distanciaKm(pos.lat, pos.lon)
+                val km = pos?.let { vet.distanciaKm(it.lat, it.lon) }
+                if (km != null) {
                     Text(
                         if (km < 1) "≈ ${(km * 1000).toInt()} m" else "≈ ${String.format(Locale("es", "CO"), "%.1f", km)} km",
                         fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary
@@ -162,6 +170,7 @@ private fun TarjetaVeterinaria(vet: Veterinaria, pos: EstadoUbicacion.Lista?, co
             }
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (vet.registradoEnApp) Etiqueta("✅ Veterinario verificado", Color(0xFF0D9DB1))
                 if (vet.urgencias24h) Etiqueta("24 horas", Color(0xFFE53935))
                 when (abierta) {
                     true -> Etiqueta("Abierta ahora", Color(0xFF43A047))
@@ -189,7 +198,9 @@ private fun TarjetaVeterinaria(vet: Veterinaria, pos: EstadoUbicacion.Lista?, co
                 if (vet.whatsapp.size > 1) {
                     TextButton(onClick = { abrirWhatsApp(context, vet.whatsapp[1]) }) { Text("Otro WhatsApp") }
                 }
-                TextButton(onClick = { comoLlegar(context, vet) }) { Text("🧭 Cómo llegar") }
+                if (vet.lat != null || !vet.registradoEnApp) {
+                    TextButton(onClick = { comoLlegar(context, vet) }) { Text("🧭 Cómo llegar") }
+                }
             }
         }
     }

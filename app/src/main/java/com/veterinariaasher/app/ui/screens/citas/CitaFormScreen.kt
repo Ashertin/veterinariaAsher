@@ -1,6 +1,8 @@
 package com.veterinariaasher.app.ui.screens.citas
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -15,6 +17,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.ui.components.BotonesRedes
 import com.veterinariaasher.app.data.model.CatalogoServicios
 import com.veterinariaasher.app.ui.components.EstadoCargando
 import com.veterinariaasher.app.ui.components.EstadoError
@@ -37,7 +40,7 @@ fun CitaFormScreen(
         key = "cita_${citaId ?: "nueva"}_$servicioInicial",
         factory = viewModelFactory {
             initializer {
-                CitaFormViewModel(container.citaRepository, container.mascotaRepository, citaId, servicioInicial)
+                CitaFormViewModel(container.citaRepository, container.mascotaRepository, container.prestadorRepository, citaId, servicioInicial)
             }
         }
     )
@@ -78,11 +81,13 @@ fun CitaFormScreen(
             CatalogoServicios.servicios.forEach { s ->
                 FilterChip(
                     selected = vm.servicio == s.nombre,
-                    onClick = { vm.servicio = s.nombre },
+                    onClick = { vm.elegirServicio(s.nombre) },
                     label = { Text("${s.emoji} ${s.nombre}") }
                 )
             }
         }
+
+        if (vm.servicio.isNotBlank()) SeccionPrestador(vm)
 
         Text("Fecha", fontWeight = FontWeight.SemiBold)
         OutlinedButton(onClick = { mostrarCalendario = true }, modifier = Modifier.fillMaxWidth()) {
@@ -91,6 +96,10 @@ fun CitaFormScreen(
 
         Text("Hora", fontWeight = FontWeight.SemiBold)
         when {
+            vm.prestador == null -> Text(
+                "Elige primero quién te atiende para ver sus horarios",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             vm.fecha.isBlank() -> Text(
                 "Elige primero la fecha para ver los horarios disponibles",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -194,5 +203,58 @@ fun CitaFormScreen(
             },
             dismissButton = { TextButton(onClick = { mostrarCalendario = false }) { Text("Cancelar") } }
         ) { DatePicker(state = estado) }
+    }
+}
+
+/** Lista de quienes ofrecen el servicio elegido: la Veterinaria Asher y los prestadores registrados. */
+@Composable
+private fun SeccionPrestador(vm: CitaFormViewModel) {
+    Text("¿Quién te atiende?", fontWeight = FontWeight.SemiBold)
+    val opciones = vm.opcionesPrestador
+    when {
+        vm.cargandoPrestadores -> Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(8.dp))
+            Text("Buscando quién ofrece ${vm.servicio}...")
+        }
+        opciones.isNullOrEmpty() -> Column {
+            Text(
+                "Todavía no hay prestadores de ${vm.servicio} en Pereira. ¡Pronto habrá más!",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(onClick = vm::cargarPrestadores) { Text("Volver a buscar") }
+        }
+        else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            opciones.forEach { p ->
+                val elegido = vm.prestador?.id == p.id
+                OutlinedCard(
+                    onClick = { vm.elegirPrestador(p) },
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(
+                        if (elegido) 2.dp else 1.dp,
+                        if (elegido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
+                        RadioButton(selected = elegido, onClick = { vm.elegirPrestador(p) })
+                        Column(Modifier.weight(1f)) {
+                            Text(p.nombre, fontWeight = FontWeight.Bold)
+                            Text(p.etiqueta, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                            val lugar = listOf(p.direccion, p.barrio).filter { it.isNotBlank() }.joinToString(", ")
+                            if (lugar.isNotBlank()) Text("📍 $lugar", fontSize = 13.sp)
+                            if (p.descripcion.isNotBlank()) {
+                                Text(p.descripcion, fontSize = 13.sp, maxLines = 2,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            BotonesRedes(p.redes(), Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+    vm.errorPrestadores?.let {
+        Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
     }
 }
