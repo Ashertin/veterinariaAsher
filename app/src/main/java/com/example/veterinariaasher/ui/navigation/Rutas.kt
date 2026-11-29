@@ -7,10 +7,16 @@ object Rutas {
     const val SERVICIO = "servicio/{id}"
     const val MASCOTAS = "mascotas"
     const val MASCOTA_FORM = "mascota/{id}"
+    const val CITAS = "citas"
+    const val CITA_NUEVA = "cita/nueva?servicio={servicio}"
+    const val CITA_EDITAR = "cita/editar/{id}"
 
     fun servicio(id: Int) = "servicio/$id"
     /** id = 0 crea una mascota nueva */
     fun mascota(id: Int = 0) = "mascota/$id"
+    fun citaNueva(servicio: String? = null) =
+        if (servicio == null) "cita/nueva" else "cita/nueva?servicio=${android.net.Uri.encode(servicio)}"
+    fun citaEditar(id: String) = "cita/editar/$id"
 }
 
 /** Pestañas de la barra inferior */
@@ -18,5 +24,6 @@ data class Pestana(val ruta: String, val emoji: String, val etiqueta: String)
 
 val pestanas = listOf(
     Pestana(Rutas.INICIO, "🏠", "Inicio"),
-    Pestana(Rutas.MASCOTAS, "🐶", "Mascotas")
+    Pestana(Rutas.MASCOTAS, "🐶", "Mascotas"),
+    Pestana(Rutas.CITAS, "📅", "Citas")
 )

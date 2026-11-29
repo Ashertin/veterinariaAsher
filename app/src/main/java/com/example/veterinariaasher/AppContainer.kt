@@ -2,15 +2,22 @@ package com.example.veterinariaasher
 
 import android.content.Context
 import com.example.veterinariaasher.data.local.VetDatabase
+import com.example.veterinariaasher.data.remote.ApiConfig
+import com.example.veterinariaasher.data.remote.CitaApi
+import com.example.veterinariaasher.data.remote.RetrofitClient
+import com.example.veterinariaasher.data.repository.CitaRepository
 import com.example.veterinariaasher.data.repository.MascotaRepository
 import com.example.veterinariaasher.data.repository.UsuarioRepository
 import com.example.veterinariaasher.data.session.SesionManager
 
-/** Contenedor manual de dependencias: crea una sola vez la base de datos y los repositorios. */
+/** Contenedor manual de dependencias: crea una sola vez la base de datos, Retrofit y los repositorios. */
 class AppContainer(context: Context) {
     private val db = VetDatabase.obtener(context)
     val sesion = SesionManager(context)
 
+    private val citaApi: CitaApi = RetrofitClient.crear(ApiConfig.MOCKAPI_BASE_URL).create(CitaApi::class.java)
+
     val usuarioRepository = UsuarioRepository(db.usuarioDao(), sesion)
     val mascotaRepository = MascotaRepository(db.mascotaDao(), sesion)
+    val citaRepository = CitaRepository(citaApi, usuarioRepository)
 }

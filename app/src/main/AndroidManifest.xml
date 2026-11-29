@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Internet para las APIs de citas (MockAPI) y clima (Open-Meteo) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Cámara para la foto de la mascota (opcional: la app funciona sin cámara) -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />

@@ -24,6 +24,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.veterinariaasher.appContainer
+import com.example.veterinariaasher.ui.screens.citas.CitaFormScreen
+import com.example.veterinariaasher.ui.screens.citas.CitasScreen
 import com.example.veterinariaasher.ui.screens.inicio.InicioScreen
 import com.example.veterinariaasher.ui.screens.inicio.ServicioDetalleScreen
 import com.example.veterinariaasher.ui.screens.login.LoginScreen
@@ -114,7 +116,7 @@ fun VetNavHost() {
             composable(Rutas.INICIO) {
                 InicioScreen(
                     nombreUsuario = usuario?.nombre ?: "",
-                    onAgendarCita = { },
+                    onAgendarCita = { navController.navigate(Rutas.citaNueva()) },
                     onVerServicio = { navController.navigate(Rutas.servicio(it)) }
                 )
             }
@@ -124,7 +126,7 @@ fun VetNavHost() {
             ) { backStack ->
                 ServicioDetalleScreen(
                     servicioId = backStack.arguments?.getInt("id") ?: 0,
-                    onAgendar = { }
+                    onAgendar = { navController.navigate(Rutas.citaNueva(it)) }
                 )
             }
             composable(Rutas.MASCOTAS) {
@@ -140,6 +142,36 @@ fun VetNavHost() {
                 MascotaFormScreen(
                     mascotaId = backStack.arguments?.getInt("id") ?: 0,
                     onListo = { navController.popBackStack() }
+                )
+            }
+            composable(Rutas.CITAS) {
+                CitasScreen(
+                    onNueva = { navController.navigate(Rutas.citaNueva()) },
+                    onEditar = { navController.navigate(Rutas.citaEditar(it)) }
+                )
+            }
+            composable(
+                Rutas.CITA_NUEVA,
+                arguments = listOf(navArgument("servicio") {
+                    type = NavType.StringType; nullable = true; defaultValue = null
+                })
+            ) { backStack ->
+                CitaFormScreen(
+                    citaId = null,
+                    servicioInicial = backStack.arguments?.getString("servicio"),
+                    onListo = { navController.irAPestana(Rutas.CITAS) },
+                    onRegistrarMascota = { navController.navigate(Rutas.mascota()) }
+                )
+            }
+            composable(
+                Rutas.CITA_EDITAR,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStack ->
+                CitaFormScreen(
+                    citaId = backStack.arguments?.getString("id"),
+                    servicioInicial = null,
+                    onListo = { navController.popBackStack() },
+                    onRegistrarMascota = { navController.navigate(Rutas.mascota()) }
                 )
             }
         }
