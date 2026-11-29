@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WorkOutline
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 
 // Rutas de navegación de la app
@@ -50,7 +51,18 @@ object Rutas {
 }
 
 /** Pestañas de la barra inferior */
-data class Pestana(val ruta: String, val icono: ImageVector, val etiqueta: String)
+data class Pestana(val ruta: String, val icono: ImageVector, val etiqueta: String) {
+    /** Cada pestaña tiene su propio color (casita naranja, calendario rojo, sol amarillo...). */
+    val color: Color get() = when (ruta) {
+        Rutas.INICIO -> Color(0xFFFFA552)       // naranja
+        Rutas.CITAS -> Color(0xFFFF6B6B)        // rojo coral
+        Rutas.SUPERVISION -> Color(0xFFB58BFF)  // violeta
+        Rutas.MASCOTAS -> Color(0xFFD9A066)     // café claro
+        Rutas.CLIMA -> Color(0xFFFFD54F)        // amarillo sol
+        Rutas.MI_NEGOCIO -> Color(0xFF4DD0E1)   // turquesa
+        else -> Color.White
+    }
+}
 
 /** Barra del dueño de mascotas */
 val pestanasCliente = listOf(

@@ -182,15 +182,24 @@ fun VetNavHost() {
             if (enPestana) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), tonalElevation = 0.dp) {
                     pestanas.forEach { p ->
+                        val elegida = rutaActual == p.ruta
                         NavigationBarItem(
-                            selected = rutaActual == p.ruta,
+                            selected = elegida,
                             onClick = { navController.irAPestana(p.ruta) },
-                            icon = { Icon(p.icono, contentDescription = p.etiqueta) },
-                            label = { Text(p.etiqueta, fontWeight = FontWeight.SemiBold) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedTextColor = MaterialTheme.colorScheme.primary
-                            )
+                            // Ícono con su propio color: brillante si está elegida, más tenue si no
+                            icon = {
+                                Icon(
+                                    p.icono, contentDescription = p.etiqueta,
+                                    tint = if (elegida) p.color else p.color.copy(alpha = 0.7f)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    p.etiqueta, fontWeight = if (elegida) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = if (elegida) p.color else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(indicatorColor = p.color.copy(alpha = 0.18f))
                         )
                     }
                 }
