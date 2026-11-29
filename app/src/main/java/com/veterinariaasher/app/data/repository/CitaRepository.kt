@@ -85,6 +85,35 @@ class CitaRepository(
     }
 
     /** Citas que los clientes reservaron con este prestador (su agenda). */
+    /**
+     * Actualiza en el servidor las redes de la mascota guardadas en las citas del usuario activo,
+     * para que el prestador vea las redes actuales (también en citas agendadas antes).
+     * [redesPorMascota]: nombre de la mascota -> (tiktok, instagram, facebook, youtube).
+     * Devuelve cuántas citas se actualizaron.
+     */
+    suspend fun sincronizarRedesMascotas(
+        citas: List<CitaDto>,
+        redesPorMascota: Map<String, List<String?>>
+    ): Result<Int> = runCatching {
+        verificarConfiguracion()
+        val usuario = usuarioActual()
+        var cambiadas = 0
+        citas.filter { it.usuario == usuario && it.id != null }.forEach { c ->
+            val r = redesPorMascota[c.mascota] ?: return@forEach
+            val actual = listOf(c.mascotaTiktok, c.mascotaInstagram, c.mascotaFacebook, c.mascotaYoutube)
+                .map { it?.takeIf(String::isNotBlank) }
+            val nuevas = r.map { it?.takeIf(String::isNotBlank) }
+            if (actual != nuevas) {
+                api.actualizar(c.id!!, c.copy(
+                    mascotaTiktok = nuevas[0], mascotaInstagram = nuevas[1],
+                    mascotaFacebook = nuevas[2], mascotaYoutube = nuevas[3]
+                ))
+                cambiadas++
+            }
+        }
+        cambiadas
+    }
+
     suspend fun agenda(prestadorId: String): Result<List<CitaDto>> = runCatching {
         verificarConfiguracion()
         try {

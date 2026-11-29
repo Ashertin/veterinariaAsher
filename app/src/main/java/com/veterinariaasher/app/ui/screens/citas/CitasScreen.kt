@@ -33,7 +33,7 @@ fun CitasScreen(
 ) {
     val container = appContainer()
     val vm: CitasViewModel = viewModel(factory = viewModelFactory {
-        initializer { CitasViewModel(container.citaRepository, container.prestadorRepository) }
+        initializer { CitasViewModel(container.citaRepository, container.prestadorRepository, container.mascotaRepository) }
     })
     val snackbar = remember { SnackbarHostState() }
     var porCancelar by remember { mutableStateOf<CitaDto?>(null) }

@@ -70,7 +70,7 @@ Cualquier persona de Pereira puede ofrecer sus servicios desde la app. Se elige 
 - **Agendar:** al elegir el servicio, el cliente ve **quién lo ofrece** (la Veterinaria Asher primero, luego los verificados) y elige. Cada prestador tiene **su propia agenda**: una hora ocupada con uno puede estar libre con otro.
 - **Vista propia del prestador:** su barra inferior es **💼 Mi agenda · 🏠 Inicio · 🌤️ Clima** y la app abre directamente en su agenda.
 - **Contacto con el cliente:** en **Mis citas**, cada cita con un prestador muestra su **WhatsApp** (escribir o llamar) y sus **redes sociales**; también aparecen en la confirmación al agendar.
-- **Redes de la mascota:** si el cliente registró redes sociales de su mascota, viajan con la cita y el prestador las ve en **Mi agenda** como botones (solo las que existen).
+- **Redes de la mascota:** si el cliente registró redes sociales de su mascota, viajan con la cita y el prestador las ve en **Mi agenda** como botones (solo las que existen). Cada vez que el cliente abre **Mis citas** se actualizan en el servidor, también en citas antiguas.
 - **Mi negocio:** el prestador ve su estado y las citas que le reservaron, y puede marcarlas como **Confirmada**, **Atendida** o **Cancelada por el prestador** (esta última libera el horario).
 
 ---
@@ -226,7 +226,7 @@ Desde la terminal: `gradlew assembleDebug`.
 
 ### Pruebas unitarias
 
-`gradlew testDebugUnitTest` ejecuta **36 pruebas**:
+`gradlew testDebugUnitTest` ejecuta **37 pruebas**:
 - CRUD de citas y horarios ocupados contra un servidor simulado.
 - Consejos del clima y lectura de la respuesta de Open-Meteo.
 - Orden y horarios de las veterinarias de emergencia.

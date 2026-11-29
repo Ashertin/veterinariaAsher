@@ -152,4 +152,26 @@ class CitaRepositoryTest {
         servidor.takeRequest() // consulta de horarios
         assertTrue(servidor.takeRequest().body.readUtf8().contains("\"mascotaInstagram\":\"https://www.instagram.com/luna\""))
     }
+
+    @Test
+    fun sincronizarRedes_actualizaSoloCitasPropiasQueCambiaron() = runTest {
+        val vieja = CitaDto(id = "3", usuario = "asher", mascota = "Luna", prestadorId = "1")
+        val alDia = CitaDto(id = "4", usuario = "asher", mascota = "Toby", mascotaInstagram = "https://www.instagram.com/toby")
+        val ajena = CitaDto(id = "5", usuario = "maria", mascota = "Luna")
+        servidor.enqueue(json(200, """{"id":"3"}"""))
+
+        val n = repo.sincronizarRedesMascotas(
+            listOf(vieja, alDia, ajena),
+            mapOf(
+                "Luna" to listOf("https://www.tiktok.com/@luna", null, null, null),
+                "Toby" to listOf(null, "https://www.instagram.com/toby", null, null)
+            )
+        ).getOrThrow()
+
+        assertEquals(1, n) // solo la cita vieja de Luna; Toby ya estaba al día y la de maria no se toca
+        val pedido = servidor.takeRequest()
+        assertEquals("PUT", pedido.method)
+        assertEquals("/api/v1/citas/3", pedido.path)
+        assertTrue(pedido.body.readUtf8().contains("\"mascotaTiktok\":\"https://www.tiktok.com/@luna\""))
+    }
 }

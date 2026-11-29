@@ -10,6 +10,8 @@ import com.veterinariaasher.app.data.remote.mensajeAmigable
 import com.veterinariaasher.app.data.remote.PrestadorDto
 import com.veterinariaasher.app.data.repository.CitaRepository
 import com.veterinariaasher.app.data.repository.PrestadorRepository
+import com.veterinariaasher.app.data.repository.MascotaRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 sealed interface EstadoCitas {
@@ -20,7 +22,8 @@ sealed interface EstadoCitas {
 
 class CitasViewModel(
     private val repo: CitaRepository,
-    private val prestadores: PrestadorRepository
+    private val prestadores: PrestadorRepository,
+    private val mascotas: MascotaRepository? = null
 ) : ViewModel() {
     /** Datos de contacto de cada prestador, por id (WhatsApp y redes para mostrar en la cita). */
     var contactos by mutableStateOf<Map<String, PrestadorDto>>(emptyMap()); private set
@@ -40,6 +43,12 @@ class CitasViewModel(
             repo.listar()
                 .onSuccess { lista ->
                     estado = EstadoCitas.Listo(lista)
+                    // Lleva las redes actuales de cada mascota (Room) a sus citas, para que el prestador las vea
+                    mascotas?.let { repoMascotas ->
+                        val redes = repoMascotas.mascotas.first()
+                            .associate { m -> m.nombre to listOf(m.tiktok, m.instagram, m.facebook, m.youtube) }
+                        repo.sincronizarRedesMascotas(lista, redes)
+                    }
                     // Si alguna cita es con un prestador, se traen sus datos de contacto
                     if (lista.any { it.prestadorId != null && it.prestadorId != PrestadorDto.CLINICA_ID }) {
                         prestadores.porId().onSuccess { contactos = it }
