@@ -22,6 +22,7 @@ import com.veterinariaasher.app.data.model.CatalogoServicios
 import com.veterinariaasher.app.data.remote.CitaDto
 import com.veterinariaasher.app.data.remote.PrestadorDto
 import com.veterinariaasher.app.data.repository.CitaRepository
+import com.veterinariaasher.app.ui.components.BotonesRedes
 import com.veterinariaasher.app.ui.components.EstadoCargando
 import com.veterinariaasher.app.ui.components.EstadoError
 
@@ -152,6 +153,13 @@ private fun TarjetaCitaAgenda(cita: CitaDto, ocupado: Boolean, onEstado: (String
             }
             Text("📆 ${cita.fecha}   🕒 ${cita.hora}", fontWeight = FontWeight.SemiBold)
             if (cita.notas.isNotBlank()) Text("📝 ${cita.notas}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Redes que el cliente subió de su mascota: un botón por cada una
+            val redes = cita.redesMascota()
+            if (redes.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text("Redes de ${cita.mascota}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                BotonesRedes(redes)
+            }
             if (cita.estado != CitaRepository.ESTADO_ATENDIDA) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     if (ocupado) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)

@@ -182,7 +182,14 @@ class CitaFormViewModel(
         val cita = (original ?: CitaDto()).copy(
             mascota = mascota, servicio = servicio, fecha = fecha, hora = hora, notas = notas.trim(),
             prestadorId = prestador?.id, prestadorNombre = prestador?.nombre
-        )
+        ).let { base ->
+            // Copia las redes actuales de la mascota elegida (Room) para que el prestador las vea
+            val m = misMascotas.value?.firstOrNull { it.nombre == mascota }
+            base.copy(
+                mascotaTiktok = m?.tiktok, mascotaInstagram = m?.instagram,
+                mascotaFacebook = m?.facebook, mascotaYoutube = m?.youtube
+            )
+        }
         viewModelScope.launch {
             citas.guardar(cita)
                 .onSuccess { citaConfirmada = it }

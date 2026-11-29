@@ -139,4 +139,17 @@ class CitaRepositoryTest {
         assertTrue(repo.listar().isFailure)
         assertEquals(0, servidor.requestCount)
     }
+
+    @Test
+    fun redesDeLaMascota_viajanConLaCitaYSoloSalenLasQueExisten() = runTest {
+        val cita = CitaDto(mascota = "Luna", fecha = "2026-12-05", hora = "10:00",
+            mascotaInstagram = "https://www.instagram.com/luna", mascotaTiktok = "", mascotaYoutube = null)
+        assertEquals(listOf("Instagram"), cita.redesMascota().map { it.first.nombre })
+
+        servidor.enqueue(json(200, "[]"))
+        servidor.enqueue(json(201, """{"id":"8"}"""))
+        repo.guardar(cita).getOrThrow()
+        servidor.takeRequest() // consulta de horarios
+        assertTrue(servidor.takeRequest().body.readUtf8().contains("\"mascotaInstagram\":\"https://www.instagram.com/luna\""))
+    }
 }
