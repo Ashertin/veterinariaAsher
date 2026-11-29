@@ -3,6 +3,7 @@ package com.veterinariaasher.app.ui.screens.admin
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.veterinariaasher.app.data.local.UsuarioEntity
@@ -13,6 +14,7 @@ import com.veterinariaasher.app.data.remote.prestadorReal
 import com.veterinariaasher.app.data.repository.CitaRepository
 import com.veterinariaasher.app.data.repository.PrestadorRepository
 import com.veterinariaasher.app.data.repository.UsuarioRepository
+import com.veterinariaasher.app.data.session.Roles
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +23,9 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+/** Tipo de cuenta para mostrar en el panel. */
+data class RolCuenta(val emoji: String, val texto: String, val color: Color)
 
 /** Datos del panel del dueño. */
 data class DatosSupervision(val citas: List<CitaDto>, val prestadores: List<PrestadorDto>) {
@@ -32,6 +37,21 @@ data class DatosSupervision(val citas: List<CitaDto>, val prestadores: List<Pres
     /** Usuario que agendó -> número de citas */
     val clientes: List<Pair<String, Int>>
         get() = citas.groupingBy { it.usuario }.eachCount().toList().sortedByDescending { it.second }
+
+    /** Tipo de cuenta: dueño, veterinario o cuidador (servidores) o usuario (cliente). */
+    fun rol(usuario: String): RolCuenta {
+        if (Roles.esDueno(usuario)) return RolCuenta("👑", "Dueño", Color(0xFF0D9DB1))
+        val p = prestadores.firstOrNull { it.usuario == usuario }
+            ?: return RolCuenta("👤", "Usuario", Color(0xFF90A4AE))
+        val estado = when (p.estado) {
+            PrestadorDto.ESTADO_VERIFICADO -> "verificado"
+            PrestadorDto.ESTADO_PENDIENTE -> "en revisión"
+            PrestadorDto.ESTADO_RECHAZADO -> if (p.esVeterinario) "rechazado" else "suspendido"
+            else -> "activo"
+        }
+        return if (p.esVeterinario) RolCuenta("🩺", "Servidor · Veterinario $estado", Color(0xFF2E7D32))
+        else RolCuenta("🐾", "Servidor · Cuidador $estado", Color(0xFFE08A1E))
+    }
 
     fun nombrePrestador(c: CitaDto): String =
         if (c.prestadorReal == PrestadorDto.CLINICA_ID) "Veterinaria Asher (tú)"

@@ -242,11 +242,15 @@ private fun LazyListScope.seccionUsuarios(d: DatosSupervision, locales: List<Pai
     item { Text("Clientes que han agendado", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
     if (d.clientes.isEmpty()) item { Text("Nadie ha agendado todavía.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
     items(d.clientes, key = { "u" + it.first }) { (usuario, n) ->
+        val rol = d.rol(usuario)
         OutlinedCard(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("👤", fontSize = 22.sp)
+                Text(rol.emoji, fontSize = 22.sp)
                 Spacer(Modifier.width(10.dp))
-                Text(usuario, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(usuario, fontWeight = FontWeight.SemiBold)
+                    EtiquetaRol(rol)
+                }
                 Text(if (n == 1) "1 cita" else "$n citas")
             }
         }
@@ -258,6 +262,25 @@ private fun LazyListScope.seccionUsuarios(d: DatosSupervision, locales: List<Pai
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     items(locales, key = { "l" + it.first }) { (usuario, nombre) ->
-        Text("• $nombre ($usuario)" + if (usuario == com.veterinariaasher.app.data.session.Roles.DUENO) " — dueño" else "")
+        val rol = d.rol(usuario)
+        OutlinedCard(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(rol.emoji, fontSize = 22.sp)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(nombre, fontWeight = FontWeight.SemiBold)
+                    Text("@$usuario", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                EtiquetaRol(rol)
+            }
+        }
+    }
+}
+
+/** Etiqueta de color con el tipo de cuenta. */
+@Composable
+private fun EtiquetaRol(rol: RolCuenta) {
+    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(rol.color.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 3.dp)) {
+        Text(rol.texto, color = rol.color, fontWeight = FontWeight.Bold, fontSize = 12.sp)
     }
 }

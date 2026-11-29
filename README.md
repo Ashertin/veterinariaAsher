@@ -84,7 +84,7 @@ La cuenta del dueño (**asher**) tiene una pestaña extra, **🛡️ Supervisió
 | Resumen | Total de citas, citas de hoy y veterinarios por verificar |
 | Citas | **Todas** las citas de la app: quién agendó (usuario y mascota), servicio, fecha, hora y **quién atiende** (la Veterinaria Asher o un prestador). Filtros *Todas / Mías / Otros*. Las citas de la Veterinaria Asher se pueden **Confirmar**, marcar **Atendida** o **Cancelar**; las de otros prestadores solo se ven |
 | Prestadores | Veterinarios pendientes primero, con título, universidad, tarjeta profesional y foto adjunta; cuidadores con su **cédula** (solo la ve el dueño). Botones **✅ Verificar / Rechazar** (veterinarios) y **Suspender / Reactivar** (cuidadores), además de WhatsApp y Ver perfil |
-| Usuarios | Clientes que han agendado y cuántas citas tienen, y las cuentas registradas en el teléfono |
+| Usuarios | Clientes que han agendado y cuántas citas tienen, y las cuentas del teléfono; cada persona con su tipo: 👑 Dueño, 🩺 Servidor · Veterinario, 🐾 Servidor · Cuidador (con su estado) o 👤 Usuario |
 
 Los permisos se comprueban en los repositorios, no solo en la pantalla: ningún otro usuario puede ver todas las citas, verificar o suspender. Un cuidador suspendido sigue suspendido aunque edite su perfil.
 
