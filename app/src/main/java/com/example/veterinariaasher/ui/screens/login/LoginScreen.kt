@@ -1,6 +1,5 @@
 package com.example.veterinariaasher.ui.screens.login
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -127,20 +126,6 @@ fun LoginScreen(onLoginExitoso: () -> Unit) {
             ) {
                 if (vm.cargando) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 else Text("Ingresar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(28.dp))
-
-            // Usuarios de prueba para la demostración: tocar uno llena el formulario
-            Text("Usuarios de prueba", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf("asher", "maria").forEach { u ->
-                    OutlinedButton(
-                        onClick = { vm.cambiarUsuario(u); vm.cambiarClave("1234") },
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-                    ) { Text("$u / 1234") }
-                }
             }
         }
     }
