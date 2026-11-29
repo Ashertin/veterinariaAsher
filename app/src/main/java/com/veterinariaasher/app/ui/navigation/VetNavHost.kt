@@ -76,6 +76,23 @@ fun VetNavHost() {
 
     val enLogin = rutaActual == Rutas.LOGIN || rutaActual == Rutas.REGISTRO ||
         rutaActual == Rutas.BIENVENIDA || rutaActual == null
+    // El prestador tiene su propia barra con "Mi agenda"
+    val esPrestador by container.modoPrestador.esPrestador.collectAsStateWithLifecycle()
+    LaunchedEffect(usuario?.usuario) {
+        container.modoPrestador.cargar(usuario?.usuario)
+        // Se confirma con el servidor (si no hay internet se usa lo recordado)
+        if (usuario != null) container.prestadorRepository.miPerfil()
+    }
+    val pestanas = if (esPrestador) pestanasPrestador else pestanasCliente
+    // Al abrir la app, el prestador empieza en su agenda
+    var abrioAgenda by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(esPrestador, rutaActual) {
+        if (esPrestador && !abrioAgenda && rutaActual == Rutas.INICIO) {
+            abrioAgenda = true
+            navController.irAPestana(Rutas.MI_NEGOCIO)
+        }
+        if (!esPrestador) abrioAgenda = false
+    }
     val enPestana = pestanas.any { it.ruta == rutaActual }
 
     // Sensor: agitar el teléfono abre la pantalla de emergencia (solo con sesión iniciada)
@@ -161,7 +178,7 @@ fun VetNavHost() {
                     onLoginExitoso = {
                         navController.irARaiz(Rutas.INICIO)
                         // Veterinarios y prestadores entran directo a su panel
-                        if (tipoPrestadorInicio != null) navController.navigate(Rutas.MI_NEGOCIO)
+                        if (tipoPrestadorInicio != null) navController.irAPestana(Rutas.MI_NEGOCIO)
                     },
                     onRegistrarse = { navController.navigate(Rutas.REGISTRO) { launchSingleTop = true } },
                     onVolver = {
@@ -187,7 +204,8 @@ fun VetNavHost() {
                     nombreUsuario = usuario?.nombre ?: "",
                     tieneAcelerometro = tieneAcelerometro,
                     onEmergencia = abrirEmergencia,
-                    onMiNegocio = { navController.navigate(Rutas.MI_NEGOCIO) },
+                    esPrestador = esPrestador,
+                    onMiNegocio = { navController.irAPestana(Rutas.MI_NEGOCIO) },
                     onAgendarCita = { navController.navigate(Rutas.citaNueva()) },
                     onVerServicio = { navController.navigate(Rutas.servicio(it)) }
                 )
@@ -232,7 +250,7 @@ fun VetNavHost() {
                     onListo = {
                         // Vuelve a Mi negocio (o lo abre si venía del registro de cuenta)
                         if (!navController.popBackStack(Rutas.MI_NEGOCIO, inclusive = false)) {
-                            navController.navigate(Rutas.MI_NEGOCIO) { popUpTo(Rutas.INICIO) }
+                            navController.irAPestana(Rutas.MI_NEGOCIO)
                         }
                     }
                 )

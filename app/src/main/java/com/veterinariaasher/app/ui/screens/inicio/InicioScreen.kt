@@ -33,6 +33,7 @@ fun InicioScreen(
     onEmergencia: () -> Unit,
     onMiNegocio: () -> Unit,
     onAgendarCita: () -> Unit,
+    esPrestador: Boolean = false,
     onVerServicio: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -43,7 +44,7 @@ fun InicioScreen(
     ) {
         item { Portada(nombreUsuario, onAgendarCita) }
         item { TarjetaEmergencia(tieneAcelerometro, onEmergencia) }
-        item { TarjetaNegocio(onMiNegocio) }
+        item { TarjetaNegocio(esPrestador, onMiNegocio) }
         item {
             Text(
                 "Nuestros servicios",
@@ -104,7 +105,7 @@ private fun Portada(nombreUsuario: String, onAgendarCita: () -> Unit) {
 
 /** Invita a veterinarios y cuidadores a ofrecer sus servicios (o abre su panel). */
 @Composable
-private fun TarjetaNegocio(onMiNegocio: () -> Unit) {
+private fun TarjetaNegocio(esPrestador: Boolean, onMiNegocio: () -> Unit) {
     Card(
         onClick = onMiNegocio,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
@@ -115,9 +116,9 @@ private fun TarjetaNegocio(onMiNegocio: () -> Unit) {
             Text("💼", fontSize = 30.sp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("¿Eres veterinario o cuidador?", fontWeight = FontWeight.Bold,
+                Text(if (esPrestador) "Mi agenda" else "¿Eres veterinario o cuidador?", fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer)
-                Text("Ofrece tus servicios y recibe citas · Mi negocio", fontSize = 13.sp,
+                Text(if (esPrestador) "Mira las citas que te agendaron" else "Ofrece tus servicios y recibe citas · Mi negocio", fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onTertiaryContainer)
             }
             Text("›", fontSize = 28.sp, color = MaterialTheme.colorScheme.onTertiaryContainer)

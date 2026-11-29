@@ -16,8 +16,15 @@ import retrofit2.HttpException
  */
 class PrestadorRepository(
     private val api: PrestadorApi,
+    /** Avisa si el usuario tiene (true) o no (false) perfil de prestador, para adaptar la navegación. */
+    private val alConocerPerfil: (usuario: String, esPrestador: Boolean) -> Unit = { _, _ -> },
     private val usuarioActivo: suspend () -> String?
 ) {
+    /** Todos los prestadores por id (para mostrar el contacto del prestador en las citas del cliente). */
+    suspend fun porId(): Result<Map<String, PrestadorDto>> = runCatching {
+        vacioSi404 { api.listar() }.filter { it.id != null }.associateBy { it.id!! }
+    }
+
     private suspend fun usuarioActual(): String =
         usuarioActivo() ?: throw IllegalStateException("No hay sesión activa")
 
@@ -64,6 +71,7 @@ class PrestadorRepository(
     suspend fun miPerfil(): Result<PrestadorDto?> = runCatching {
         val usuario = usuarioActual()
         vacioSi404 { api.porUsuario(usuario) }.firstOrNull { it.usuario == usuario }
+            .also { alConocerPerfil(usuario, it != null) }
     }
 
     /**
@@ -82,12 +90,14 @@ class PrestadorRepository(
         }
         val propio = perfil.copy(usuario = usuario, estado = estado)
         val id = anterior?.id
-        if (id == null) api.crear(propio.copy(id = null)) else api.actualizar(id, propio.copy(id = id))
+        (if (id == null) api.crear(propio.copy(id = null)) else api.actualizar(id, propio.copy(id = id)))
+            .also { alConocerPerfil(usuario, true) }
     }
 
     suspend fun eliminar(perfil: PrestadorDto): Result<Unit> = runCatching {
         check(perfil.usuario == usuarioActual()) { "Este perfil pertenece a otro usuario" }
         val r = api.eliminar(perfil.id ?: return@runCatching)
         if (!r.isSuccessful) throw HttpException(r)
+        alConocerPerfil(perfil.usuario, false)
     }
 }

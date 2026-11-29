@@ -67,6 +67,8 @@ Cualquier persona de Pereira puede ofrecer sus servicios desde la app. Se elige 
 - **Privacidad:** la foto del título se queda en el teléfono del veterinario; al servidor solo va que la adjuntó. La cédula no se muestra a los clientes (solo la etiqueta *🪪 Identidad registrada*).
 - **Redes sociales:** los prestadores pueden enlazar TikTok, Instagram, Facebook y YouTube para mostrar su trabajo.
 - **Agendar:** al elegir el servicio, el cliente ve **quién lo ofrece** (la Veterinaria Asher primero, luego los verificados) y elige. Cada prestador tiene **su propia agenda**: una hora ocupada con uno puede estar libre con otro.
+- **Vista propia del prestador:** su barra inferior es **💼 Mi agenda · 🏠 Inicio · 🌤️ Clima** y la app abre directamente en su agenda.
+- **Contacto con el cliente:** en **Mis citas**, cada cita con un prestador muestra su **WhatsApp** (escribir o llamar) y sus **redes sociales**; también aparecen en la confirmación al agendar.
 - **Mi negocio:** el prestador ve su estado y las citas que le reservaron, y puede marcarlas como **Confirmada**, **Atendida** o **Cancelada por el prestador** (esta última libera el horario).
 
 ---

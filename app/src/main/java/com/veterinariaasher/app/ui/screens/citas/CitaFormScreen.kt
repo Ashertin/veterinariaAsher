@@ -18,6 +18,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.ui.components.BotonesRedes
+import com.veterinariaasher.app.ui.components.ContactoPrestador
+import com.veterinariaasher.app.data.remote.PrestadorDto
 import com.veterinariaasher.app.data.model.CatalogoServicios
 import com.veterinariaasher.app.ui.components.EstadoCargando
 import com.veterinariaasher.app.ui.components.EstadoError
@@ -176,6 +178,17 @@ fun CitaFormScreen(
                     Text("${servicio?.emoji ?: "📅"} ${cita.servicio}", fontWeight = FontWeight.SemiBold)
                     Text("🐾 ${cita.mascota}")
                     Text("📆 ${cita.fecha}   🕒 ${cita.hora}")
+                    vm.prestador?.takeIf { it.id != PrestadorDto.CLINICA_ID }?.let { p ->
+                        Spacer(Modifier.height(6.dp))
+                        Text("👤 Te atiende ${p.nombre}", fontWeight = FontWeight.SemiBold)
+                        ContactoPrestador(
+                            p,
+                            mensaje = "Hola ${p.nombre}, acabo de agendar ${cita.servicio} para ${cita.mascota} " +
+                                "el ${cita.fecha} a las ${cita.hora} en Veterinaria Asher."
+                        )
+                        Text("Siempre puedes ver este contacto en Mis citas.", fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Spacer(Modifier.height(6.dp))
                     Text("Te esperamos en Veterinaria Asher 💙", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

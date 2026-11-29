@@ -7,7 +7,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.veterinariaasher.app.data.remote.CitaDto
 import com.veterinariaasher.app.data.remote.mensajeAmigable
+import com.veterinariaasher.app.data.remote.PrestadorDto
 import com.veterinariaasher.app.data.repository.CitaRepository
+import com.veterinariaasher.app.data.repository.PrestadorRepository
 import kotlinx.coroutines.launch
 
 sealed interface EstadoCitas {
@@ -16,7 +18,13 @@ sealed interface EstadoCitas {
     data class Error(val mensaje: String) : EstadoCitas
 }
 
-class CitasViewModel(private val repo: CitaRepository) : ViewModel() {
+class CitasViewModel(
+    private val repo: CitaRepository,
+    private val prestadores: PrestadorRepository
+) : ViewModel() {
+    /** Datos de contacto de cada prestador, por id (WhatsApp y redes para mostrar en la cita). */
+    var contactos by mutableStateOf<Map<String, PrestadorDto>>(emptyMap()); private set
+
     var estado by mutableStateOf<EstadoCitas>(EstadoCitas.Cargando); private set
     var refrescando by mutableStateOf(false); private set
     var mensaje by mutableStateOf<String?>(null); private set
@@ -30,7 +38,13 @@ class CitasViewModel(private val repo: CitaRepository) : ViewModel() {
         refrescando = true
         viewModelScope.launch {
             repo.listar()
-                .onSuccess { estado = EstadoCitas.Listo(it) }
+                .onSuccess { lista ->
+                    estado = EstadoCitas.Listo(lista)
+                    // Si alguna cita es con un prestador, se traen sus datos de contacto
+                    if (lista.any { it.prestadorId != null && it.prestadorId != PrestadorDto.CLINICA_ID }) {
+                        prestadores.porId().onSuccess { contactos = it }
+                    }
+                }
                 .onFailure {
                     val msg = it.mensajeAmigable()
                     if (estado is EstadoCitas.Listo) mensaje = msg else estado = EstadoCitas.Error(msg)

@@ -18,6 +18,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.data.model.CatalogoServicios
 import com.veterinariaasher.app.data.remote.CitaDto
+import com.veterinariaasher.app.data.remote.PrestadorDto
+import com.veterinariaasher.app.ui.components.ContactoPrestador
 import com.veterinariaasher.app.ui.components.EstadoCargando
 import com.veterinariaasher.app.ui.components.EstadoError
 import com.veterinariaasher.app.ui.components.EstadoVacio
@@ -30,7 +32,7 @@ fun CitasScreen(
 ) {
     val container = appContainer()
     val vm: CitasViewModel = viewModel(factory = viewModelFactory {
-        initializer { CitasViewModel(container.citaRepository) }
+        initializer { CitasViewModel(container.citaRepository, container.prestadorRepository) }
     })
     val snackbar = remember { SnackbarHostState() }
     var porCancelar by remember { mutableStateOf<CitaDto?>(null) }
@@ -67,6 +69,7 @@ fun CitasScreen(
                             items(e.citas, key = { it.id ?: it.hashCode().toString() }) { cita ->
                                 TarjetaCita(
                                     cita = cita,
+                                    prestador = cita.prestadorId?.let { vm.contactos[it] },
                                     eliminando = vm.eliminando == cita.id,
                                     onEditar = { cita.id?.let(onEditar) },
                                     onCancelar = { porCancelar = cita }
@@ -94,6 +97,7 @@ fun CitasScreen(
 @Composable
 private fun TarjetaCita(
     cita: CitaDto,
+    prestador: PrestadorDto?,
     eliminando: Boolean,
     onEditar: () -> Unit,
     onCancelar: () -> Unit
@@ -116,6 +120,18 @@ private fun TarjetaCita(
             Text("📆 ${cita.fecha}   🕒 ${cita.hora}", fontWeight = FontWeight.SemiBold)
             if (cita.notas.isNotBlank()) {
                 Text("📝 ${cita.notas}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // Contacto del veterinario o cuidador: siempre visible mientras exista la cita
+            if (prestador != null) {
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                Text("Contacto de ${prestador.nombre}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(prestador.etiqueta, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                ContactoPrestador(
+                    prestador,
+                    mensaje = "Hola ${prestador.nombre}, te escribo por la cita de ${cita.servicio} para ${cita.mascota} " +
+                        "el ${cita.fecha} a las ${cita.hora} (agendada en Veterinaria Asher).",
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onEditar, enabled = !eliminando) { Text("Editar") }

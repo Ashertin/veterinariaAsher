@@ -34,9 +34,17 @@ object Rutas {
 /** Pestañas de la barra inferior */
 data class Pestana(val ruta: String, val emoji: String, val etiqueta: String)
 
-val pestanas = listOf(
+/** Barra del dueño de mascotas */
+val pestanasCliente = listOf(
     Pestana(Rutas.INICIO, "🏠", "Inicio"),
     Pestana(Rutas.MASCOTAS, "🐶", "Mascotas"),
     Pestana(Rutas.CITAS, "📅", "Citas"),
+    Pestana(Rutas.CLIMA, "🌤️", "Clima")
+)
+
+/** Barra del veterinario o cuidador: su agenda siempre a la mano */
+val pestanasPrestador = listOf(
+    Pestana(Rutas.MI_NEGOCIO, "💼", "Mi agenda"),
+    Pestana(Rutas.INICIO, "🏠", "Inicio"),
     Pestana(Rutas.CLIMA, "🌤️", "Clima")
 )
