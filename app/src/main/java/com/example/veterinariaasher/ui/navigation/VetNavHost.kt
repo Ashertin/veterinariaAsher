@@ -26,6 +26,7 @@ import androidx.navigation.navArgument
 import com.example.veterinariaasher.appContainer
 import com.example.veterinariaasher.ui.screens.citas.CitaFormScreen
 import com.example.veterinariaasher.ui.screens.citas.CitasScreen
+import com.example.veterinariaasher.ui.screens.clima.ClimaScreen
 import com.example.veterinariaasher.ui.screens.inicio.InicioScreen
 import com.example.veterinariaasher.ui.screens.inicio.ServicioDetalleScreen
 import com.example.veterinariaasher.ui.screens.login.LoginScreen
@@ -143,6 +144,9 @@ fun VetNavHost() {
                     mascotaId = backStack.arguments?.getInt("id") ?: 0,
                     onListo = { navController.popBackStack() }
                 )
+            }
+            composable(Rutas.CLIMA) {
+                ClimaScreen(onAgendar = { navController.navigate(Rutas.citaNueva(it)) })
             }
             composable(Rutas.CITAS) {
                 CitasScreen(
