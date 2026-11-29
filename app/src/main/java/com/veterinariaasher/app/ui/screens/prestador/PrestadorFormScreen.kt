@@ -217,6 +217,22 @@ private fun SeccionVeterinario(vm: PrestadorFormViewModel) {
     Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("🎓 Verificación profesional", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text("El título y la universidad aparecen en tu perfil público.",
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedTextField(
+                value = vm.tituloProfesional, onValueChange = { if (it.length <= 60) vm.tituloProfesional = it },
+                label = { Text("Título obtenido *") },
+                placeholder = { Text("Médico Veterinario Zootecnista") },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+            )
+            OutlinedTextField(
+                value = vm.universidad, onValueChange = { if (it.length <= 80) vm.universidad = it },
+                label = { Text("Universidad *") },
+                placeholder = { Text("Ej. Universidad de Caldas") },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+            )
             OutlinedTextField(
                 value = vm.tarjeta,
                 onValueChange = { t -> if (t.length <= 20 && t.all { it.isLetterOrDigit() || it == '-' }) vm.tarjeta = t.uppercase() },

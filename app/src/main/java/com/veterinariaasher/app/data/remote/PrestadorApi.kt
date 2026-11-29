@@ -11,6 +11,9 @@ interface PrestadorApi {
     @GET("prestadores")
     suspend fun porUsuario(@Query("usuario") usuario: String): List<PrestadorDto>
 
+    @GET("prestadores/{id}")
+    suspend fun obtener(@Path("id") id: String): PrestadorDto
+
     @POST("prestadores")
     suspend fun crear(@Body prestador: PrestadorDto): PrestadorDto
 

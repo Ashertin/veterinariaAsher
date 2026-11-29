@@ -46,6 +46,18 @@ class PrestadorRepository(
         clinica + registrados
     }
 
+    /** Directorio público: veterinarios verificados y cuidadores activos (nunca los que están en revisión). */
+    suspend fun directorio(): Result<List<PrestadorDto>> = runCatching {
+        vacioSi404 { api.listar() }
+            .filter { it.id != null && (it.verificado || (!it.esVeterinario && it.estado == ESTADO_ACTIVO)) }
+            .sortedWith(compareByDescending<PrestadorDto> { it.esVeterinario }.thenBy { it.nombre.lowercase() })
+    }
+
+    /** Perfil público de un prestador. */
+    suspend fun perfil(id: String): Result<PrestadorDto> = runCatching {
+        if (id == PrestadorDto.CLINICA_ID) PrestadorDto.CLINICA else api.obtener(id)
+    }
+
     /** Veterinarios verificados que marcaron "Atiendo urgencias", listos para la pantalla de Emergencia. */
     suspend fun paraEmergencias(): Result<List<Veterinaria>> = runCatching {
         vacioSi404 { api.listar() }

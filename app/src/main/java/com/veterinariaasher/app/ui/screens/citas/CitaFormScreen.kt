@@ -34,15 +34,17 @@ import java.util.TimeZone
 fun CitaFormScreen(
     citaId: String?,
     servicioInicial: String?,
+    prestadorInicial: String? = null,
+    onVerPerfil: (String) -> Unit = {},
     onListo: () -> Unit,
     onRegistrarMascota: () -> Unit
 ) {
     val container = appContainer()
     val vm: CitaFormViewModel = viewModel(
-        key = "cita_${citaId ?: "nueva"}_$servicioInicial",
+        key = "cita_${citaId ?: "nueva"}_${servicioInicial}_$prestadorInicial",
         factory = viewModelFactory {
             initializer {
-                CitaFormViewModel(container.citaRepository, container.mascotaRepository, container.prestadorRepository, citaId, servicioInicial)
+                CitaFormViewModel(container.citaRepository, container.mascotaRepository, container.prestadorRepository, citaId, servicioInicial, prestadorInicial)
             }
         }
     )
@@ -89,7 +91,7 @@ fun CitaFormScreen(
             }
         }
 
-        if (vm.servicio.isNotBlank()) SeccionPrestador(vm)
+        if (vm.servicio.isNotBlank()) SeccionPrestador(vm, onVerPerfil)
 
         Text("Fecha", fontWeight = FontWeight.SemiBold)
         OutlinedButton(onClick = { mostrarCalendario = true }, modifier = Modifier.fillMaxWidth()) {
@@ -221,7 +223,7 @@ fun CitaFormScreen(
 
 /** Lista de quienes ofrecen el servicio elegido: la Veterinaria Asher y los prestadores registrados. */
 @Composable
-private fun SeccionPrestador(vm: CitaFormViewModel) {
+private fun SeccionPrestador(vm: CitaFormViewModel, onVerPerfil: (String) -> Unit) {
     Text("¿Quién te atiende?", fontWeight = FontWeight.SemiBold)
     val opciones = vm.opcionesPrestador
     when {
@@ -261,6 +263,11 @@ private fun SeccionPrestador(vm: CitaFormViewModel) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             BotonesRedes(p.redes(), Modifier.padding(top = 4.dp))
+                            if (p.id != PrestadorDto.CLINICA_ID) {
+                                TextButton(onClick = { p.id?.let(onVerPerfil) }, contentPadding = PaddingValues(0.dp)) {
+                                    Text(if (p.esVeterinario) "🎓 Ver perfil profesional ›" else "Ver perfil ›")
+                                }
+                            }
                         }
                     }
                 }

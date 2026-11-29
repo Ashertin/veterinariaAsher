@@ -46,7 +46,9 @@ import com.veterinariaasher.app.ui.screens.login.LoginScreen
 import com.veterinariaasher.app.ui.screens.login.RegistroScreen
 import com.veterinariaasher.app.ui.screens.mascotas.MascotaFormScreen
 import com.veterinariaasher.app.ui.screens.mascotas.MascotasScreen
+import com.veterinariaasher.app.ui.screens.prestador.DirectorioScreen
 import com.veterinariaasher.app.ui.screens.prestador.MiNegocioScreen
+import com.veterinariaasher.app.ui.screens.prestador.PerfilPrestadorScreen
 import com.veterinariaasher.app.ui.screens.prestador.PrestadorFormScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -206,6 +208,7 @@ fun VetNavHost() {
                     onEmergencia = abrirEmergencia,
                     esPrestador = esPrestador,
                     onMiNegocio = { navController.irAPestana(Rutas.MI_NEGOCIO) },
+                    onProfesionales = { navController.navigate(Rutas.DIRECTORIO) },
                     onAgendarCita = { navController.navigate(Rutas.citaNueva()) },
                     onVerServicio = { navController.navigate(Rutas.servicio(it)) }
                 )
@@ -232,6 +235,19 @@ fun VetNavHost() {
                 MascotaFormScreen(
                     mascotaId = backStack.arguments?.getInt("id") ?: 0,
                     onListo = { navController.popBackStack() }
+                )
+            }
+            composable(Rutas.DIRECTORIO) {
+                DirectorioScreen(onAbrir = { navController.navigate(Rutas.perfilPrestador(it)) })
+            }
+            composable(
+                Rutas.PERFIL_PRESTADOR,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStack ->
+                val id = backStack.arguments?.getString("id").orEmpty()
+                PerfilPrestadorScreen(
+                    prestadorId = id,
+                    onAgendar = { servicio -> navController.navigate(Rutas.citaNueva(servicio, id)) }
                 )
             }
             composable(Rutas.MI_NEGOCIO) {
@@ -263,19 +279,23 @@ fun VetNavHost() {
             }
             composable(Rutas.CITAS) {
                 CitasScreen(
+                    onVerPerfil = { navController.navigate(Rutas.perfilPrestador(it)) },
                     onNueva = { navController.navigate(Rutas.citaNueva()) },
                     onEditar = { navController.navigate(Rutas.citaEditar(it)) }
                 )
             }
             composable(
                 Rutas.CITA_NUEVA,
-                arguments = listOf(navArgument("servicio") {
-                    type = NavType.StringType; nullable = true; defaultValue = null
-                })
+                arguments = listOf(
+                    navArgument("servicio") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("prestador") { type = NavType.StringType; nullable = true; defaultValue = null }
+                )
             ) { backStack ->
                 CitaFormScreen(
                     citaId = null,
                     servicioInicial = backStack.arguments?.getString("servicio"),
+                    prestadorInicial = backStack.arguments?.getString("prestador"),
+                    onVerPerfil = { navController.navigate(Rutas.perfilPrestador(it)) },
                     onListo = { navController.volverACitas() },
                     onRegistrarMascota = { navController.navigate(Rutas.mascota()) }
                 )
@@ -287,6 +307,7 @@ fun VetNavHost() {
                 CitaFormScreen(
                     citaId = backStack.arguments?.getString("id"),
                     servicioInicial = null,
+                    onVerPerfil = { navController.navigate(Rutas.perfilPrestador(it)) },
                     onListo = { navController.popBackStack() },
                     onRegistrarMascota = { navController.navigate(Rutas.mascota()) }
                 )

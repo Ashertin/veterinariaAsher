@@ -30,7 +30,9 @@ class CitaFormViewModel(
     mascotas: MascotaRepository,
     private val prestadores: PrestadorRepository,
     private val citaId: String?,
-    servicioInicial: String?
+    servicioInicial: String?,
+    /** Prestador elegido desde su perfil (se preselecciona si ofrece el servicio) */
+    private val prestadorInicial: String? = null
 ) : ViewModel() {
 
     val esNueva = citaId == null
@@ -79,7 +81,7 @@ class CitaFormViewModel(
     fun cargarPrestadores() {
         if (servicio.isBlank()) return
         val deServicio = servicio
-        val anteriorId = prestador?.id ?: original?.prestadorReal
+        val anteriorId = prestador?.id ?: original?.prestadorReal ?: prestadorInicial
         cargandoPrestadores = true
         errorPrestadores = null
         viewModelScope.launch {

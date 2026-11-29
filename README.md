@@ -59,12 +59,13 @@ Cualquier persona de Pereira puede ofrecer sus servicios desde la app. Se elige 
 | | Veterinario | Peluquero, paseador, cuidador o entrenador |
 |---|---|---|
 | Servicios | Consulta, vacunación, cirugía, hospitalización, laboratorio y peluquería | Peluquería, **paseo canino**, **guardería** y **entrenamiento** |
-| Requisitos | **Foto del título o tarjeta profesional** (cámara o galería), **número de tarjeta profesional** y **dirección del consultorio** | **Número de cédula** y dirección, o *Atiendo a domicilio* |
+| Requisitos | **Título obtenido**, **universidad**, **foto del título o tarjeta profesional** (cámara o galería), **número de tarjeta profesional** y **dirección del consultorio** | **Número de cédula** y dirección, o *Atiendo a domicilio* |
 | Estado inicial | **⏳ En revisión** | **✅ Publicado** de inmediato |
 | Urgencias | Puede marcar *Atiendo urgencias* (24 h o en un horario). Aparece en Emergencia **solo cuando está verificado** | — |
 
 - **Verificación:** la Veterinaria Asher revisa el número de tarjeta profesional y, desde MockAPI (recurso `prestadores` → **Data**), cambia `estado` de `PENDIENTE` a `VERIFICADO` (o `RECHAZADO`). La app nunca deja que un usuario se auto-verifique. Si un veterinario verificado cambia su número de tarjeta, vuelve a revisión.
 - **Privacidad:** la foto del título se queda en el teléfono del veterinario; al servidor solo va que la adjuntó. La cédula no se muestra a los clientes (solo la etiqueta *🪪 Identidad registrada*).
+- **Perfil profesional público:** cualquier usuario puede abrirlo desde **Inicio → Nuestros profesionales**, al agendar o en **Mis citas** (*Ver perfil profesional*). Muestra título, universidad y tarjeta profesional (veterinarios), servicios con botón **Agendar**, zona, urgencias, **celular** (WhatsApp y llamar) y **redes sociales**. La **cédula nunca se muestra**. El directorio solo lista veterinarios **verificados** y cuidadores activos.
 - **Redes sociales:** los prestadores pueden enlazar TikTok, Instagram, Facebook y YouTube para mostrar su trabajo.
 - **Agendar:** al elegir el servicio, el cliente ve **quién lo ofrece** (la Veterinaria Asher primero, luego los verificados) y elige. Cada prestador tiene **su propia agenda**: una hora ocupada con uno puede estar libre con otro.
 - **Vista propia del prestador:** su barra inferior es **💼 Mi agenda · 🏠 Inicio · 🌤️ Clima** y la app abre directamente en su agenda.
@@ -225,7 +226,7 @@ Desde la terminal: `gradlew assembleDebug`.
 
 ### Pruebas unitarias
 
-`gradlew testDebugUnitTest` ejecuta **33 pruebas**:
+`gradlew testDebugUnitTest` ejecuta **36 pruebas**:
 - CRUD de citas y horarios ocupados contra un servidor simulado.
 - Consejos del clima y lectura de la respuesta de Open-Meteo.
 - Orden y horarios de las veterinarias de emergencia.

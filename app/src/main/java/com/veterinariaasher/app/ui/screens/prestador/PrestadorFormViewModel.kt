@@ -42,6 +42,8 @@ class PrestadorFormViewModel(
     var direccion by mutableStateOf("")
     var barrio by mutableStateOf("")
     var tarjeta by mutableStateOf("")
+    var tituloProfesional by mutableStateOf("")
+    var universidad by mutableStateOf("")
     var cedula by mutableStateOf("")
     var fotoTitulo by mutableStateOf<String?>(titulos.ruta(usuario))
     var atiendeUrgencias by mutableStateOf(false)
@@ -73,6 +75,8 @@ class PrestadorFormViewModel(
         direccion = p.direccion
         barrio = p.barrio
         tarjeta = p.tarjetaProfesional
+        tituloProfesional = p.tituloProfesional
+        universidad = p.universidad
         cedula = p.cedula
         atiendeUrgencias = p.atiendeUrgencias
         urgencias24h = p.urgencias24h
@@ -118,6 +122,8 @@ class PrestadorFormViewModel(
         nombre.trim().length < 3 -> "Escribe tu nombre o el de tu negocio"
         !Regex("3\\d{9}").matches(whatsapp) -> "Escribe un WhatsApp válido (10 dígitos, empieza por 3)"
         servicios.isEmpty() -> "Marca al menos un servicio"
+        esVeterinario && tituloProfesional.isBlank() -> "Escribe tu título profesional"
+        esVeterinario && universidad.isBlank() -> "Escribe la universidad donde te graduaste"
         esVeterinario && tarjeta.trim().length < 4 -> "Escribe tu número de tarjeta profesional"
         !esVeterinario && !Regex("\\d{6,10}").matches(cedula) -> "Escribe tu número de cédula (6 a 10 dígitos)"
         esVeterinario && fotoTitulo == null -> "Adjunta la foto de tu título o tarjeta profesional"
@@ -145,6 +151,8 @@ class PrestadorFormViewModel(
             descripcion = descripcion.trim(),
             aDomicilio = aDomicilio,
             tarjetaProfesional = if (esVeterinario) tarjeta.trim() else "",
+            tituloProfesional = if (esVeterinario) tituloProfesional.trim() else "",
+            universidad = if (esVeterinario) universidad.trim() else "",
             cedula = if (esVeterinario) "" else cedula,
             tituloCargado = esVeterinario && fotoTitulo != null,
             tiktok = enlace(RedSocial.TIKTOK),

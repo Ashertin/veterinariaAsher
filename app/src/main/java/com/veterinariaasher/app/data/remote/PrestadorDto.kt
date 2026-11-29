@@ -26,6 +26,10 @@ data class PrestadorDto(
     val aDomicilio: Boolean = false,
     /** Cédula de ciudadanía (cuidadores sin título). Nunca se muestra a los clientes. */
     val cedula: String = "",
+    /** Título obtenido, p. ej. "Médico Veterinario Zootecnista" (solo veterinarios, público) */
+    val tituloProfesional: String = "",
+    /** Universidad donde se graduó (solo veterinarios, público) */
+    val universidad: String = "",
     /** Número de tarjeta profesional (solo veterinarios) */
     val tarjetaProfesional: String = "",
     /** El veterinario adjuntó la foto de su título o tarjeta profesional */

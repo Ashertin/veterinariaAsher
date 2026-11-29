@@ -10,19 +10,27 @@ object Rutas {
     const val MASCOTAS = "mascotas"
     const val MASCOTA_FORM = "mascota/{id}"
     const val CITAS = "citas"
-    const val CITA_NUEVA = "cita/nueva?servicio={servicio}"
+    const val CITA_NUEVA = "cita/nueva?servicio={servicio}&prestador={prestador}"
     const val CITA_EDITAR = "cita/editar/{id}"
     const val CLIMA = "clima"
     const val EMERGENCIA = "emergencia"
     const val MI_NEGOCIO = "mi_negocio"
+    const val DIRECTORIO = "profesionales"
+    const val PERFIL_PRESTADOR = "perfil/{id}"
+    fun perfilPrestador(id: String) = "perfil/${android.net.Uri.encode(id)}"
     /** tipo: "vet", "cuidador" o vacío (perfil existente) */
     const val PRESTADOR_FORM = "prestador?tipo={tipo}"
 
     fun servicio(id: Int) = "servicio/$id"
     /** id = 0 crea una mascota nueva */
     fun mascota(id: Int = 0) = "mascota/$id"
-    fun citaNueva(servicio: String? = null) =
-        if (servicio == null) "cita/nueva" else "cita/nueva?servicio=${android.net.Uri.encode(servicio)}"
+    fun citaNueva(servicio: String? = null, prestador: String? = null): String {
+        val params = listOfNotNull(
+            servicio?.let { "servicio=${android.net.Uri.encode(it)}" },
+            prestador?.let { "prestador=${android.net.Uri.encode(it)}" }
+        )
+        return if (params.isEmpty()) "cita/nueva" else "cita/nueva?" + params.joinToString("&")
+    }
     fun citaEditar(id: String) = "cita/editar/$id"
     fun prestadorForm(veterinario: Boolean? = null) = when (veterinario) {
         true -> "prestador?tipo=vet"

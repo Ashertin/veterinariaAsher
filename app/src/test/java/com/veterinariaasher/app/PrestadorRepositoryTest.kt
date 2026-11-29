@@ -132,4 +132,17 @@ class PrestadorRepositoryTest {
         assertTrue(citas.cambiarEstadoComoPrestador(ajena, "3", CitaRepository.ESTADO_ATENDIDA).isFailure)
         assertEquals(0, servidor.requestCount)
     }
+
+    @Test
+    fun directorio_muestraVerificadosYCuidadoresPeroNoLosQueEstanEnRevision() = runTest {
+        servidor.enqueue(json(LISTA))
+        val nombres = repo.directorio().getOrThrow().map { it.nombre }
+        assertEquals(listOf("Dr. Juan", "Pepa Paseos"), nombres) // veterinarios primero; la Dra. Luz sigue en revisión
+    }
+
+    @Test
+    fun perfilDeLaClinica_noConsultaElServidor() = runTest {
+        assertEquals("Veterinaria Asher", repo.perfil(PrestadorDto.CLINICA_ID).getOrThrow().nombre)
+        assertEquals(0, servidor.requestCount)
+    }
 }

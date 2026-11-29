@@ -27,6 +27,7 @@ import com.veterinariaasher.app.ui.components.EstadoVacio
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CitasScreen(
+    onVerPerfil: (String) -> Unit = {},
     onNueva: () -> Unit,
     onEditar: (String) -> Unit
 ) {
@@ -70,6 +71,7 @@ fun CitasScreen(
                                 TarjetaCita(
                                     cita = cita,
                                     prestador = cita.prestadorId?.let { vm.contactos[it] },
+                                    onVerPerfil = onVerPerfil,
                                     eliminando = vm.eliminando == cita.id,
                                     onEditar = { cita.id?.let(onEditar) },
                                     onCancelar = { porCancelar = cita }
@@ -98,6 +100,7 @@ fun CitasScreen(
 private fun TarjetaCita(
     cita: CitaDto,
     prestador: PrestadorDto?,
+    onVerPerfil: (String) -> Unit,
     eliminando: Boolean,
     onEditar: () -> Unit,
     onCancelar: () -> Unit
@@ -132,6 +135,9 @@ private fun TarjetaCita(
                         "el ${cita.fecha} a las ${cita.hora} (agendada en Veterinaria Asher).",
                     modifier = Modifier.padding(top = 4.dp)
                 )
+                TextButton(onClick = { prestador.id?.let(onVerPerfil) }, contentPadding = PaddingValues(0.dp)) {
+                    Text(if (prestador.esVeterinario) "🎓 Ver perfil profesional ›" else "Ver perfil ›")
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onEditar, enabled = !eliminando) { Text("Editar") }

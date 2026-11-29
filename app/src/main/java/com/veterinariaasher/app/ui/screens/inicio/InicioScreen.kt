@@ -33,6 +33,7 @@ fun InicioScreen(
     onEmergencia: () -> Unit,
     onMiNegocio: () -> Unit,
     onAgendarCita: () -> Unit,
+    onProfesionales: () -> Unit = {},
     esPrestador: Boolean = false,
     onVerServicio: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -44,6 +45,7 @@ fun InicioScreen(
     ) {
         item { Portada(nombreUsuario, onAgendarCita) }
         item { TarjetaEmergencia(tieneAcelerometro, onEmergencia) }
+        item { TarjetaProfesionales(onProfesionales) }
         item { TarjetaNegocio(esPrestador, onMiNegocio) }
         item {
             Text(
@@ -99,6 +101,29 @@ private fun Portada(nombreUsuario: String, onAgendarCita: () -> Unit) {
             ) {
                 Text("📅  Agendar cita", fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+/** Abre el directorio de veterinarios verificados y cuidadores. */
+@Composable
+private fun TarjetaProfesionales(onAbrir: () -> Unit) {
+    Card(
+        onClick = onAbrir,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("🩺", fontSize = 30.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Nuestros profesionales", fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text("Veterinarios verificados y cuidadores: su formación, contacto y redes", fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Text("›", fontSize = 28.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
     }
 }
