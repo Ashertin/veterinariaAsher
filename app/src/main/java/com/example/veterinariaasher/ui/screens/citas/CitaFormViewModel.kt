@@ -39,6 +39,8 @@ class CitaFormViewModel(
     var errorCarga by mutableStateOf<String?>(null); private set
     var enviando by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
+    /** Cita que el servidor confirmó; mientras no sea null se muestra el mensaje de éxito. */
+    var citaConfirmada by mutableStateOf<CitaDto?>(null); private set
 
     var mascota by mutableStateOf("")
     var servicio by mutableStateOf(servicioInicial ?: "")
@@ -74,8 +76,8 @@ class CitaFormViewModel(
         else -> null
     }
 
-    fun guardar(onListo: () -> Unit) {
-        if (enviando) return // evita crear la misma cita dos veces
+    fun guardar() {
+        if (enviando || citaConfirmada != null) return // evita crear la misma cita dos veces
         validar()?.let { error = it; return }
         enviando = true
         error = null
@@ -84,7 +86,7 @@ class CitaFormViewModel(
         )
         viewModelScope.launch {
             citas.guardar(cita)
-                .onSuccess { onListo() }
+                .onSuccess { citaConfirmada = it }
                 .onFailure {
                     error = "No se pudo ${if (esNueva) "agendar" else "actualizar"} la cita: ${it.mensajeAmigable()}"
                 }

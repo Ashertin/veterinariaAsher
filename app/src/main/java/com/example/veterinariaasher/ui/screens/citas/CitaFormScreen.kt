@@ -108,8 +108,8 @@ fun CitaFormScreen(
         vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
         Button(
-            onClick = { vm.guardar(onListo) },
-            enabled = !vm.enviando,
+            onClick = { vm.guardar() },
+            enabled = !vm.enviando && vm.citaConfirmada == null,
             modifier = Modifier.fillMaxWidth().height(50.dp)
         ) {
             if (vm.enviando) {
@@ -118,6 +118,31 @@ fun CitaFormScreen(
                 Text("Enviando al servidor...")
             } else Text(if (vm.esNueva) "Agendar cita" else "Guardar cambios")
         }
+    }
+
+    // Confirmación: el formulario se cierra cuando el usuario acepta el mensaje
+    vm.citaConfirmada?.let { cita ->
+        val servicio = CatalogoServicios.porNombre(cita.servicio)
+        AlertDialog(
+            onDismissRequest = onListo,
+            icon = { Text("✅", fontSize = 40.sp) },
+            title = {
+                Text(
+                    if (vm.esNueva) "¡Tu cita ha sido agendada!" else "¡Tu cita ha sido actualizada!",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("${servicio?.emoji ?: "📅"} ${cita.servicio}", fontWeight = FontWeight.SemiBold)
+                    Text("🐾 ${cita.mascota}")
+                    Text("📆 ${cita.fecha}   🕒 ${cita.hora}")
+                    Spacer(Modifier.height(6.dp))
+                    Text("Te esperamos en Veterinaria Asher 💙", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = { Button(onClick = onListo) { Text("Ver mis citas") } }
+        )
     }
 
     if (mostrarCalendario) {
