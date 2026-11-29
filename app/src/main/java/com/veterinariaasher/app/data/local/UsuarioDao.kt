@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -19,6 +20,9 @@ interface UsuarioDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertarTodos(usuarios: List<UsuarioEntity>)
+
+    @Update
+    suspend fun actualizar(usuario: UsuarioEntity)
 
     /** Devuelve -1 si el nombre de usuario ya existe. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)

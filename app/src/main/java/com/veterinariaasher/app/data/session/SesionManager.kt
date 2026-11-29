@@ -10,18 +10,25 @@ import kotlinx.coroutines.flow.asStateFlow
  * Guarda el id del usuario activo en SharedPreferences para que la sesión
  * se mantenga al cerrar y reabrir la app.
  */
-class SesionManager(context: Context) {
+/** Sesión del usuario activo (interfaz para poder probar los repositorios sin Android). */
+interface Sesion {
+    val usuarioId: StateFlow<Int?>
+    fun iniciar(id: Int)
+    fun cerrar()
+}
+
+class SesionManager(context: Context) : Sesion {
     private val prefs = context.getSharedPreferences("sesion", Context.MODE_PRIVATE)
 
     private val _usuarioId = MutableStateFlow(prefs.getInt(CLAVE_ID, SIN_SESION).takeIf { it != SIN_SESION })
-    val usuarioId: StateFlow<Int?> = _usuarioId.asStateFlow()
+    override val usuarioId: StateFlow<Int?> = _usuarioId.asStateFlow()
 
-    fun iniciar(id: Int) {
+    override fun iniciar(id: Int) {
         prefs.edit { putInt(CLAVE_ID, id) }
         _usuarioId.value = id
     }
 
-    fun cerrar() {
+    override fun cerrar() {
         prefs.edit { remove(CLAVE_ID) }
         _usuarioId.value = null
     }

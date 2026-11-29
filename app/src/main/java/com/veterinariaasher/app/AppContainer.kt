@@ -7,6 +7,7 @@ import com.veterinariaasher.app.data.remote.ApiConfig
 import com.veterinariaasher.app.data.remote.CitaApi
 import com.veterinariaasher.app.data.remote.ClimaApi
 import com.veterinariaasher.app.data.remote.PrestadorApi
+import com.veterinariaasher.app.data.remote.UsuarioApi
 import com.veterinariaasher.app.data.remote.RetrofitClient
 import com.veterinariaasher.app.data.repository.CitaRepository
 import com.veterinariaasher.app.data.repository.ClimaRepository
@@ -29,7 +30,7 @@ class AppContainer(context: Context) {
     private val prestadorApi: PrestadorApi = mockApi.create(PrestadorApi::class.java)
     private val climaApi: ClimaApi = RetrofitClient.crear(ClimaApi.BASE_URL).create(ClimaApi::class.java)
 
-    val usuarioRepository = UsuarioRepository(db.usuarioDao(), sesion)
+    val usuarioRepository = UsuarioRepository(db.usuarioDao(), sesion, mockApi.create(UsuarioApi::class.java))
     val mascotaRepository = MascotaRepository(db.mascotaDao(), sesion)
     val citaRepository = CitaRepository(citaApi) { usuarioRepository.usuarioActivo.first()?.usuario }
     val climaRepository = ClimaRepository(climaApi)

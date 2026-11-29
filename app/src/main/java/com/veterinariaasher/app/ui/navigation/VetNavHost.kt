@@ -34,6 +34,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.veterinariaasher.app.R
 import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.ui.components.CambiarClaveDialog
 import com.veterinariaasher.app.ui.screens.bienvenida.BienvenidaScreen
 import com.veterinariaasher.app.ui.sensor.EscucharAgitado
 import com.veterinariaasher.app.ui.screens.citas.CitaFormScreen
@@ -103,6 +104,8 @@ fun VetNavHost() {
         if (!esPrestador) abrioAgenda = false
     }
     val enPestana = pestanas.any { it.ruta == rutaActual }
+    var mostrarCambiarClave by rememberSaveable { mutableStateOf(false) }
+    if (mostrarCambiarClave && sesionId != null) CambiarClaveDialog(onCerrar = { mostrarCambiarClave = false })
 
     // Sensor: agitar el teléfono abre la pantalla de emergencia (solo con sesión iniciada)
     val abrirEmergencia = {
@@ -139,6 +142,9 @@ fun VetNavHost() {
                         }
                     },
                     actions = {
+                        TextButton(onClick = { mostrarCambiarClave = true }) {
+                            Text("🔑", fontSize = 18.sp)
+                        }
                         TextButton(onClick = { container.usuarioRepository.cerrarSesion() }) {
                             Text("Salir ⎋", color = MaterialTheme.colorScheme.onPrimary)
                         }
