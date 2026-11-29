@@ -5,6 +5,7 @@ import com.example.veterinariaasher.data.remote.CitaDto
 import com.example.veterinariaasher.data.remote.RetrofitClient
 import com.example.veterinariaasher.data.remote.mensajeAmigable
 import com.example.veterinariaasher.data.repository.CitaRepository
+import com.example.veterinariaasher.data.repository.HorarioOcupadoException
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -56,11 +57,13 @@ class CitaRepositoryTest {
     }
 
     @Test
-    fun guardar_nuevaHacePostConElUsuarioActivo() = runTest {
+    fun guardar_nuevaRevisaHorarioYHacePostConElUsuarioActivo() = runTest {
+        servidor.enqueue(json(200, "[]")) // nadie tiene ese horario
         servidor.enqueue(json(201, """{"id":"7","usuario":"asher","mascota":"Toby"}"""))
 
-        val creada = repo.guardar(CitaDto(mascota = "Toby", usuario = "otro")).getOrThrow()
+        val creada = repo.guardar(CitaDto(mascota = "Toby", usuario = "otro", fecha = "2026-12-05", hora = "10:00")).getOrThrow()
 
+        assertEquals("/api/v1/citas?fecha=2026-12-05", servidor.takeRequest().path)
         val pedido = servidor.takeRequest()
         assertEquals("POST", pedido.method)
         assertEquals("/api/v1/citas", pedido.path)
@@ -69,14 +72,40 @@ class CitaRepositoryTest {
     }
 
     @Test
-    fun guardar_existenteHacePut() = runTest {
+    fun guardar_existenteHacePutAunqueSuPropiaHoraEsteOcupada() = runTest {
+        // La única cita a esa hora es la misma que se edita: no cuenta como choque
+        servidor.enqueue(json(200, """[{"id":"7","usuario":"asher","fecha":"2026-12-05","hora":"10:00"}]"""))
         servidor.enqueue(json(200, """{"id":"7","usuario":"asher","mascota":"Toby","hora":"10:00"}"""))
 
-        repo.guardar(CitaDto(id = "7", mascota = "Toby", hora = "10:00")).getOrThrow()
+        repo.guardar(CitaDto(id = "7", mascota = "Toby", fecha = "2026-12-05", hora = "10:00")).getOrThrow()
 
+        servidor.takeRequest() // consulta de horarios
         val pedido = servidor.takeRequest()
         assertEquals("PUT", pedido.method)
         assertEquals("/api/v1/citas/7", pedido.path)
+    }
+
+    @Test
+    fun guardar_horarioTomadoPorOtroUsuarioNoCreaLaCita() = runTest {
+        servidor.enqueue(json(200, """[{"id":"3","usuario":"maria","fecha":"2026-12-05","hora":"10:00"}]"""))
+
+        val resultado = repo.guardar(CitaDto(mascota = "Toby", fecha = "2026-12-05", hora = "10:00"))
+
+        assertTrue(resultado.exceptionOrNull() is HorarioOcupadoException)
+        assertEquals(1, servidor.requestCount) // nunca se envió el POST
+    }
+
+    @Test
+    fun horasOcupadas_soloDeEsaFechaExacta() = runTest {
+        servidor.enqueue(json(200, """[
+            {"id":"1","usuario":"maria","fecha":"2026-12-05","hora":"08:00"},
+            {"id":"2","usuario":"pepe","fecha":"2026-12-05","hora":"15:00"},
+            {"id":"3","usuario":"pepe","fecha":"2026-12-050","hora":"09:00"}
+        ]"""))
+
+        val horas = repo.horasOcupadas("2026-12-05").getOrThrow()
+
+        assertEquals(setOf("08:00", "15:00"), horas)
     }
 
     @Test

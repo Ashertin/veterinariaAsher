@@ -8,6 +8,10 @@ interface CitaApi {
     @GET("citas")
     suspend fun listar(@Query("usuario") usuario: String): List<CitaDto>
 
+    /** Citas de un día (de todos los usuarios) para saber qué horas están ocupadas. */
+    @GET("citas")
+    suspend fun porFecha(@Query("fecha") fecha: String): List<CitaDto>
+
     @GET("citas/{id}")
     suspend fun obtener(@Path("id") id: String): CitaDto
 

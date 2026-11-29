@@ -1,11 +1,11 @@
 package com.example.veterinariaasher.ui.screens.citas
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -90,9 +90,39 @@ fun CitaFormScreen(
         }
 
         Text("Hora", fontWeight = FontWeight.SemiBold)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CitaFormViewModel.HORARIOS.forEach { h ->
-                FilterChip(selected = vm.hora == h, onClick = { vm.hora = h }, label = { Text(h) })
+        when {
+            vm.fecha.isBlank() -> Text(
+                "Elige primero la fecha para ver los horarios disponibles",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            vm.cargandoHoras -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+                Text("Revisando horarios disponibles...")
+            }
+            vm.errorHoras != null -> Column {
+                Text(vm.errorHoras!!, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = vm::cargarHoras) { Text("Reintentar") }
+            }
+            else -> {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CitaFormViewModel.HORARIOS.forEach { h ->
+                        val libre = vm.horaDisponible(h)
+                        FilterChip(
+                            selected = vm.hora == h,
+                            onClick = { vm.hora = h },
+                            enabled = libre,
+                            label = { Text(if (h in vm.horasOcupadas) "$h · Ocupado" else h) }
+                        )
+                    }
+                }
+                val libres = CitaFormViewModel.HORARIOS.count(vm::horaDisponible)
+                Text(
+                    if (libres == 0) "No quedan horarios libres este día. Elige otra fecha."
+                    else "$libres horarios disponibles",
+                    color = if (libres == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp
+                )
             }
         }
 
@@ -158,7 +188,7 @@ fun CitaFormScreen(
             onDismissRequest = { mostrarCalendario = false },
             confirmButton = {
                 TextButton(onClick = {
-                    estado.selectedDateMillis?.let { vm.fecha = formato.format(it) }
+                    estado.selectedDateMillis?.let { vm.elegirFecha(formato.format(it)) }
                     mostrarCalendario = false
                 }) { Text("Aceptar") }
             },

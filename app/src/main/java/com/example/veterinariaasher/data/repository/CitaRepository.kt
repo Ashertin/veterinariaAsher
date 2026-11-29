@@ -5,6 +5,9 @@ import com.example.veterinariaasher.data.remote.CitaApi
 import com.example.veterinariaasher.data.remote.CitaDto
 import retrofit2.HttpException
 
+class HorarioOcupadoException(fecha: String, hora: String) :
+    Exception("El horario de las $hora del $fecha ya fue reservado. Elige otra hora.")
+
 /**
  * Citas guardadas en el servidor (MockAPI). Cada cita lleva el usuario que la creó
  * y la consulta se filtra por él, así un usuario nunca ve las citas de otro.
@@ -44,9 +47,32 @@ class CitaRepository(
         cita
     }
 
+    /**
+     * Horas ya reservadas ese día por CUALQUIER usuario (la veterinaria atiende una cita por horario).
+     * [excepto] es el id de la cita que se está editando, para no bloquear su propia hora.
+     * Solo se usan las horas: los datos de otros usuarios nunca se muestran.
+     */
+    suspend fun horasOcupadas(fecha: String, excepto: String? = null): Result<Set<String>> = runCatching {
+        verificarConfiguracion()
+        consultarOcupadas(fecha, excepto)
+    }
+
+    private suspend fun consultarOcupadas(fecha: String, excepto: String?): Set<String> = try {
+        api.porFecha(fecha)
+            .filter { it.fecha == fecha && it.id != excepto } // MockAPI filtra por coincidencia parcial
+            .map { it.hora }
+            .toSet()
+    } catch (e: HttpException) {
+        if (e.code() == 404) emptySet() else throw e
+    }
+
     suspend fun guardar(cita: CitaDto): Result<CitaDto> = runCatching {
         verificarConfiguracion()
         val propia = cita.copy(usuario = usuarioActual())
+        // Se vuelve a revisar justo antes de enviar, por si otra persona tomó el horario
+        if (propia.hora in consultarOcupadas(propia.fecha, propia.id)) {
+            throw HorarioOcupadoException(propia.fecha, propia.hora)
+        }
         if (propia.id == null) api.crear(propia) else api.actualizar(propia.id, propia)
     }
 
