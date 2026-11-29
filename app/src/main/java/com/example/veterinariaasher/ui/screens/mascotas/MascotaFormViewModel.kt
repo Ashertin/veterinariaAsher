@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.veterinariaasher.data.local.AlmacenFotos
 import com.example.veterinariaasher.data.local.MascotaEntity
 import com.example.veterinariaasher.data.repository.MascotaRepository
 import kotlinx.coroutines.launch
@@ -17,6 +18,9 @@ class MascotaFormViewModel(
 
     val esNueva = mascotaId == 0
     private var original: MascotaEntity? = null
+    // Fotos tomadas en esta pantalla; las que no se usen se borran para no llenar el teléfono
+    private val fotosNuevas = mutableListOf<String>()
+    private var guardado = false
 
     var cargando by mutableStateOf(!esNueva); private set
     var guardando by mutableStateOf(false); private set
@@ -39,6 +43,26 @@ class MascotaFormViewModel(
             }
             cargando = false
         }
+    }
+
+    fun ponerFoto(ruta: String) {
+        fotosNuevas += ruta
+        fotoRuta = ruta
+    }
+
+    fun quitarFoto() { fotoRuta = null }
+
+    /** Borra del disco las fotos que ya no pertenecen a ninguna mascota. */
+    private fun limpiarFotos(conservar: String?) {
+        (fotosNuevas + listOfNotNull(original?.fotoRuta))
+            .filter { it != conservar }
+            .forEach(AlmacenFotos::borrar)
+        fotosNuevas.clear()
+    }
+
+    override fun onCleared() {
+        // Si se sale sin guardar, se descartan las fotos nuevas (la original se conserva)
+        if (!guardado) fotosNuevas.filter { it != original?.fotoRuta }.forEach(AlmacenFotos::borrar)
     }
 
     val errorNombre get() = if (nombre.isNotEmpty() && nombre.isBlank()) "El nombre es obligatorio" else null
@@ -68,8 +92,11 @@ class MascotaFormViewModel(
                         fotoRuta = fotoRuta
                     )
                 )
-            }.onSuccess { onListo() }
-                .onFailure { error = "No se pudo guardar: ${it.message}" }
+            }.onSuccess {
+                guardado = true
+                limpiarFotos(conservar = fotoRuta)
+                onListo()
+            }.onFailure { error = "No se pudo guardar: ${it.message}" }
             guardando = false
         }
     }
@@ -80,7 +107,11 @@ class MascotaFormViewModel(
         guardando = true
         viewModelScope.launch {
             runCatching { repo.eliminar(m) }
-                .onSuccess { onListo() }
+                .onSuccess {
+                    guardado = true
+                    limpiarFotos(conservar = null)
+                    onListo()
+                }
                 .onFailure { error = "No se pudo eliminar: ${it.message}" }
             guardando = false
         }

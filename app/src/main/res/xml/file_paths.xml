@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Fotos de mascotas en el almacenamiento interno de la app -->
+    <files-path name="fotos" path="fotos/" />
+</paths>

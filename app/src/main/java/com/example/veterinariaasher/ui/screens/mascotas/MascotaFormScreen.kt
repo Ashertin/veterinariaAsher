@@ -111,9 +111,3 @@ fun MascotaFormScreen(mascotaId: Int, onListo: () -> Unit) {
     }
 }
 
-@Composable
-private fun SeccionFoto(vm: MascotaFormViewModel) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        FotoMascota(vm.fotoRuta, vm.especie, Modifier.size(140.dp))
-    }
-}
