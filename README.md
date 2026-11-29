@@ -48,6 +48,9 @@ Aplicación Android para la **Veterinaria Asher** de Pereira. Cada dueño tiene 
 - **Botones con degradado**, forma de píldora, brillo del color del tema y animación al presionar.
 - **Íconos Material** en la barra inferior y en los botones; **título de cada pantalla** en la barra superior con degradado.
 - **Menú de perfil** con el tema, *Cambiar contraseña* y *Cerrar sesión*.
+- **Agendar cita por pasos:** 1 ¿Para quién? · 2 ¿Qué servicio? · 3 ¿Quién te atiende? · 4 ¿Cuándo? · 5 Notas. Cada paso muestra un visto y lo elegido al completarse.
+- **Estados con color** en citas, agenda y supervisión: Pendiente (dorado), Confirmada (turquesa), Atendida (verde) y Cancelada (rojo), con su ícono.
+- **Encabezados con contador** en Mis citas y Mis mascotas.
 
 ---
 

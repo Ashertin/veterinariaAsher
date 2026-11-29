@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.ui.components.EtiquetaEstado
 import com.veterinariaasher.app.data.model.CatalogoServicios
 import com.veterinariaasher.app.data.remote.CitaDto
 import com.veterinariaasher.app.data.remote.PrestadorDto
@@ -149,7 +150,7 @@ private fun TarjetaCitaAgenda(cita: CitaDto, ocupado: Boolean, onEstado: (String
                     Text(cita.servicio, fontWeight = FontWeight.Bold)
                     Text("🐾 ${cita.mascota} · cliente: ${cita.usuario}", fontSize = 13.sp)
                 }
-                AssistChip(onClick = {}, label = { Text(cita.estado) })
+                EtiquetaEstado(cita.estado)
             }
             Text("📆 ${cita.fecha}   🕒 ${cita.hora}", fontWeight = FontWeight.SemiBold)
             if (cita.notas.isNotBlank()) Text("📝 ${cita.notas}", color = MaterialTheme.colorScheme.onSurfaceVariant)

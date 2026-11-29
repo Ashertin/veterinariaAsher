@@ -16,6 +16,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.ui.components.EtiquetaEstado
+import com.veterinariaasher.app.ui.components.EncabezadoLista
 import com.veterinariaasher.app.data.model.CatalogoServicios
 import com.veterinariaasher.app.data.remote.CitaDto
 import com.veterinariaasher.app.data.remote.PrestadorDto
@@ -68,6 +70,12 @@ fun CitasScreen(
                             contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            item {
+                                EncabezadoLista(
+                                    titulo = "Tus citas",
+                                    detalle = if (e.citas.size == 1) "1 cita agendada" else "${e.citas.size} citas agendadas"
+                                )
+                            }
                             items(e.citas, key = { it.id ?: it.hashCode().toString() }) { cita ->
                                 TarjetaCita(
                                     cita = cita,
@@ -107,7 +115,12 @@ private fun TarjetaCita(
     onCancelar: () -> Unit
 ) {
     val servicio = CatalogoServicios.porNombre(cita.servicio)
-    Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+    val colorEstado = com.veterinariaasher.app.ui.components.estiloEstado(cita.estado).color
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colorEstado.copy(alpha = 0.55f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(servicio?.emoji ?: "📅", fontSize = 28.sp)
@@ -118,7 +131,7 @@ private fun TarjetaCita(
                     Text("👤 Con: ${cita.prestadorNombre ?: "Veterinaria Asher"}", fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.primary)
                 }
-                AssistChip(onClick = {}, label = { Text(cita.estado) })
+                EtiquetaEstado(cita.estado)
             }
             Spacer(Modifier.height(8.dp))
             Text("📆 ${cita.fecha}   🕒 ${cita.hora}", fontWeight = FontWeight.SemiBold)

@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.ui.components.EtiquetaEstado
 import com.veterinariaasher.app.data.model.CatalogoServicios
 import com.veterinariaasher.app.data.remote.CitaDto
 import com.veterinariaasher.app.data.remote.PrestadorDto
@@ -140,7 +141,7 @@ private fun TarjetaCitaDueno(c: CitaDto, d: DatosSupervision, vm: SupervisionVie
                     Text(c.servicio, fontWeight = FontWeight.Bold)
                     Text("📆 ${c.fecha}  🕒 ${c.hora}", fontSize = 13.sp)
                 }
-                AssistChip(onClick = {}, label = { Text(c.estado, fontSize = 12.sp) })
+                EtiquetaEstado(c.estado)
             }
             Spacer(Modifier.height(4.dp))
             Text("👤 Agendó: ${c.usuario}  ·  🐾 ${c.mascota}", fontSize = 13.sp)

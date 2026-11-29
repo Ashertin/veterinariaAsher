@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.ui.components.BotonPrincipal
+import com.veterinariaasher.app.ui.components.NumeroPaso
 import com.veterinariaasher.app.ui.components.BotonSecundario
 import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.ui.components.BotonesRedes
@@ -70,88 +71,106 @@ fun CitaFormScreen(
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(if (vm.esNueva) "Agendar cita" else "Editar cita", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-
-        Text("Mascota", fontWeight = FontWeight.SemiBold)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            mascotas.orEmpty().forEach { m ->
-                FilterChip(
-                    selected = vm.mascota == m.nombre,
-                    onClick = { vm.mascota = m.nombre },
-                    label = { Text("${emojiEspecie(m.especie)} ${m.nombre}") }
-                )
-            }
-        }
-
-        Text("Servicio", fontWeight = FontWeight.SemiBold)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CatalogoServicios.servicios.forEach { s ->
-                FilterChip(
-                    selected = vm.servicio == s.nombre,
-                    onClick = { vm.elegirServicio(s.nombre) },
-                    label = { Text("${s.emoji} ${s.nombre}") }
-                )
-            }
-        }
-
-        if (vm.servicio.isNotBlank()) SeccionPrestador(vm, onVerPerfil)
-
-        Text("Fecha", fontWeight = FontWeight.SemiBold)
-        BotonSecundario(if (vm.fecha.isBlank()) "Elegir fecha" else vm.fecha, onClick = { mostrarCalendario = true }, icono = Icons.Rounded.CalendarMonth, modifier = Modifier.fillMaxWidth())
-
-        Text("Hora", fontWeight = FontWeight.SemiBold)
-        when {
-            vm.prestador == null -> Text(
-                "Elige primero quién te atiende para ver sus horarios",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            vm.fecha.isBlank() -> Text(
-                "Elige primero la fecha para ver los horarios disponibles",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            vm.cargandoHoras -> Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                Text("Revisando horarios disponibles...")
-            }
-            vm.errorHoras != null -> Column {
-                Text(vm.errorHoras!!, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = vm::cargarHoras) { Text("Reintentar") }
-            }
-            else -> {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CitaFormViewModel.HORARIOS.forEach { h ->
-                        val libre = vm.horaDisponible(h)
-                        FilterChip(
-                            selected = vm.hora == h,
-                            onClick = { vm.hora = h },
-                            enabled = libre,
-                            label = { Text(if (h in vm.horasOcupadas) "$h · Ocupado" else h) }
-                        )
-                    }
-                }
-                val libres = CitaFormViewModel.HORARIOS.count(vm::horaDisponible)
-                Text(
-                    if (libres == 0) "No quedan horarios libres este día. Elige otra fecha."
-                    else "$libres horarios disponibles",
-                    color = if (libres == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp
-                )
-            }
-        }
-
-        OutlinedTextField(
-            value = vm.notas,
-            onValueChange = { if (it.length <= 200) vm.notas = it },
-            label = { Text("Notas (síntomas, indicaciones...)") },
-            supportingText = { Text("${vm.notas.length}/200") },
-            minLines = 2,
-            modifier = Modifier.fillMaxWidth()
+        Text(
+            if (vm.esNueva) "Agenda tu cita" else "Edita tu cita",
+            fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onBackground
         )
 
-        vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Paso(1, "¿Para quién es la cita?", completo = vm.mascota.isNotBlank(), resumen = vm.mascota.ifBlank { null }) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                mascotas.orEmpty().forEach { m ->
+                    FilterChip(
+                        selected = vm.mascota == m.nombre,
+                        onClick = { vm.mascota = m.nombre },
+                        label = { Text("${emojiEspecie(m.especie)} ${m.nombre}") }
+                    )
+                }
+            }
+        }
+
+        val servicioElegido = CatalogoServicios.porNombre(vm.servicio)
+        Paso(2, "¿Qué servicio necesita?", completo = servicioElegido != null, resumen = servicioElegido?.let { "${it.emoji} ${it.nombre}" }) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CatalogoServicios.servicios.forEach { s ->
+                    FilterChip(
+                        selected = vm.servicio == s.nombre,
+                        onClick = { vm.elegirServicio(s.nombre) },
+                        label = { Text("${s.emoji} ${s.nombre}") }
+                    )
+                }
+            }
+        }
+
+        Paso(3, "¿Quién te atiende?", completo = vm.prestador != null, resumen = vm.prestador?.nombre) {
+            if (vm.servicio.isBlank()) Text("Elige primero el servicio", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else SeccionPrestador(vm, onVerPerfil)
+        }
+
+        Paso(
+            4, "¿Cuándo?",
+            completo = vm.fecha.isNotBlank() && vm.hora.isNotBlank(),
+            resumen = if (vm.fecha.isNotBlank() && vm.hora.isNotBlank()) "${vm.fecha} · ${vm.hora}" else null
+        ) {
+            BotonSecundario(
+                if (vm.fecha.isBlank()) "Elegir fecha" else vm.fecha,
+                onClick = { mostrarCalendario = true }, icono = Icons.Rounded.CalendarMonth, modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
+            when {
+                vm.prestador == null -> Text(
+                    "Elige primero quién te atiende para ver sus horarios",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                vm.fecha.isBlank() -> Text(
+                    "Elige la fecha para ver los horarios disponibles",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                vm.cargandoHoras -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Revisando horarios disponibles...")
+                }
+                vm.errorHoras != null -> Column {
+                    Text(vm.errorHoras!!, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = vm::cargarHoras) { Text("Reintentar") }
+                }
+                else -> {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CitaFormViewModel.HORARIOS.forEach { h ->
+                            val libre = vm.horaDisponible(h)
+                            FilterChip(
+                                selected = vm.hora == h,
+                                onClick = { vm.hora = h },
+                                enabled = libre,
+                                label = { Text(if (h in vm.horasOcupadas) "$h · Ocupado" else h) }
+                            )
+                        }
+                    }
+                    val libres = CitaFormViewModel.HORARIOS.count(vm::horaDisponible)
+                    Text(
+                        if (libres == 0) "No quedan horarios libres este día. Elige otra fecha."
+                        else "$libres horarios disponibles",
+                        color = if (libres == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+
+        Paso(5, "Notas para quien te atiende (opcional)", completo = vm.notas.isNotBlank(), resumen = null) {
+            OutlinedTextField(
+                value = vm.notas,
+                onValueChange = { if (it.length <= 200) vm.notas = it },
+                placeholder = { Text("Síntomas, indicaciones, alergias...") },
+                supportingText = { Text("${vm.notas.length}/200") },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
 
         BotonPrincipal(
             if (vm.enviando) "Enviando..." else if (vm.esNueva) "Agendar cita" else "Guardar cambios",
@@ -161,6 +180,7 @@ fun CitaFormScreen(
             icono = Icons.Rounded.EventAvailable,
             modifier = Modifier.fillMaxWidth()
         )
+        Spacer(Modifier.height(8.dp))
     }
 
     // Confirmación: el formulario se cierra cuando el usuario acepta el mensaje
@@ -224,7 +244,6 @@ fun CitaFormScreen(
 /** Lista de quienes ofrecen el servicio elegido: la Veterinaria Asher y los prestadores registrados. */
 @Composable
 private fun SeccionPrestador(vm: CitaFormViewModel, onVerPerfil: (String) -> Unit) {
-    Text("¿Quién te atiende?", fontWeight = FontWeight.SemiBold)
     val opciones = vm.opcionesPrestador
     when {
         vm.cargandoPrestadores -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -276,5 +295,36 @@ private fun SeccionPrestador(vm: CitaFormViewModel, onVerPerfil: (String) -> Uni
     }
     vm.errorPrestadores?.let {
         Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+    }
+}
+
+/** Tarjeta de un paso del formulario: número (o visto), título, resumen de lo elegido y contenido. */
+@Composable
+private fun Paso(
+    numero: Int,
+    titulo: String,
+    completo: Boolean,
+    resumen: String?,
+    contenido: @Composable ColumnScope.() -> Unit
+) {
+    val color = MaterialTheme.colorScheme.primary
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)),
+        border = BorderStroke(1.dp, if (completo) color.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NumeroPaso(numero, completo, color)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(titulo, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    if (resumen != null) Text(resumen, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            contenido()
+        }
     }
 }

@@ -17,6 +17,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.ui.components.EncabezadoLista
 import com.veterinariaasher.app.data.local.MascotaEntity
 import com.veterinariaasher.app.data.model.UnidadEdad
 import com.veterinariaasher.app.ui.components.BotonesRedes
@@ -50,6 +51,12 @@ fun MascotasScreen(
                     contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    item {
+                        EncabezadoLista(
+                            titulo = "Tu familia peluda",
+                            detalle = if (lista.size == 1) "1 mascota registrada" else "${lista.size} mascotas registradas"
+                        )
+                    }
                     items(lista, key = { it.id }) { mascota ->
                         TarjetaMascota(mascota, onClick = { onAbrir(mascota.id) })
                     }
