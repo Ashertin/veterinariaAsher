@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -17,7 +18,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.data.model.RedSocial
 import com.veterinariaasher.app.data.model.UnidadEdad
+import com.veterinariaasher.app.ui.components.abrirEnlace
 import com.veterinariaasher.app.ui.components.EstadoCargando
 import com.veterinariaasher.app.ui.components.EstadoVacio
 
@@ -113,6 +116,34 @@ fun MascotaFormScreen(mascotaId: Int, onListo: () -> Unit) {
                     ) { Text(unidad) }
                 }
             }
+        }
+
+        // Perfiles de la mascota en redes sociales (opcionales)
+        Text("Redes sociales (opcional)", fontWeight = FontWeight.SemiBold)
+        Text(
+            "Si tu mascota tiene perfil, pega el enlace o escribe el usuario.",
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        val context = LocalContext.current
+        RedSocial.entries.forEach { red ->
+            val texto = vm.redes[red].orEmpty()
+            val error = vm.errorRed(red)
+            OutlinedTextField(
+                value = texto,
+                onValueChange = { if (it.length <= 200) vm.redes[red] = it.trim() },
+                label = { Text(red.nombre) },
+                placeholder = { Text(red.ejemplo) },
+                leadingIcon = { Text(red.emoji, fontSize = 18.sp) },
+                trailingIcon = {
+                    val url = red.normalizar(texto).getOrNull()
+                    if (!url.isNullOrEmpty()) TextButton(onClick = { abrirEnlace(context, url) }) { Text("Ver") }
+                },
+                singleLine = true,
+                isError = error != null,
+                supportingText = error?.let { { Text(it) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

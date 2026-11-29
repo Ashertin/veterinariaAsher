@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.data.local.MascotaEntity
 import com.veterinariaasher.app.data.model.UnidadEdad
+import com.veterinariaasher.app.ui.components.BotonesRedes
 import com.veterinariaasher.app.ui.components.EstadoCargando
 import com.veterinariaasher.app.ui.components.EstadoVacio
 
@@ -70,6 +71,7 @@ private fun TarjetaMascota(mascota: MascotaEntity, onClick: () -> Unit) {
                     UnidadEdad.texto(mascota.edad, mascota.unidadEdad),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                BotonesRedes(mascota)
             }
             Text("›", fontSize = 28.sp)
         }

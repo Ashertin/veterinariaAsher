@@ -27,5 +27,10 @@ data class MascotaEntity(
     @ColumnInfo(name = "edadAnios") val edad: Int,
     /** "Días", "Meses" o "Años" */
     @ColumnInfo(defaultValue = "Años") val unidadEdad: String = "Años",
-    val fotoRuta: String? = null
+    val fotoRuta: String? = null,
+    // Perfiles de la mascota en redes sociales (enlaces completos, opcionales)
+    val tiktok: String? = null,
+    val instagram: String? = null,
+    val facebook: String? = null,
+    val youtube: String? = null
 )

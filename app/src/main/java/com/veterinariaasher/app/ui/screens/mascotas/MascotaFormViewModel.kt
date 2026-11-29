@@ -1,6 +1,7 @@
 package com.veterinariaasher.app.ui.screens.mascotas
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -8,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.veterinariaasher.app.data.local.AlmacenFotos
 import com.veterinariaasher.app.data.local.MascotaEntity
 import com.veterinariaasher.app.data.model.Razas
+import com.veterinariaasher.app.data.model.RedSocial
 import com.veterinariaasher.app.data.model.UnidadEdad
 import com.veterinariaasher.app.data.repository.MascotaRepository
 import kotlinx.coroutines.launch
@@ -41,6 +43,11 @@ class MascotaFormViewModel(
     var edad by mutableStateOf("")
     var unidadEdad by mutableStateOf(UnidadEdad.ANIOS)
     var fotoRuta by mutableStateOf<String?>(null)
+    /** Lo que el usuario escribió en cada red social (enlace o @usuario). */
+    val redes = mutableStateMapOf<RedSocial, String>()
+
+    /** Mensaje de error bajo el campo de cada red, o null si está bien. */
+    fun errorRed(red: RedSocial): String? = red.normalizar(redes[red].orEmpty()).exceptionOrNull()?.message
 
     val opcionesRaza: List<String> get() = Razas.opciones(especie)
     val escribeRaza: Boolean get() = especie == "Otro" || raza == Razas.OTRA
@@ -71,6 +78,10 @@ class MascotaFormViewModel(
         edad = m.edad.toString()
         unidadEdad = m.unidadEdad
         fotoRuta = m.fotoRuta
+        m.tiktok?.let { redes[RedSocial.TIKTOK] = it }
+        m.instagram?.let { redes[RedSocial.INSTAGRAM] = it }
+        m.facebook?.let { redes[RedSocial.FACEBOOK] = it }
+        m.youtube?.let { redes[RedSocial.YOUTUBE] = it }
     }
 
     fun elegirEspecie(nueva: String) {
@@ -118,6 +129,8 @@ class MascotaFormViewModel(
         raza == Razas.OTRA && razaEscrita.isBlank() -> "Escribe la raza"
         edad.isBlank() -> "Escribe la edad"
         errorEdad != null -> "Edad: $errorEdad"
+        RedSocial.entries.any { errorRed(it) != null } ->
+            RedSocial.entries.first { errorRed(it) != null }.let { "${it.nombre}: ${errorRed(it)}" }
         else -> null
     }
 
@@ -139,7 +152,11 @@ class MascotaFormViewModel(
                         raza = razaFinal,
                         edad = edad.toInt(),
                         unidadEdad = unidadEdad,
-                        fotoRuta = fotoRuta
+                        fotoRuta = fotoRuta,
+                        tiktok = enlace(RedSocial.TIKTOK),
+                        instagram = enlace(RedSocial.INSTAGRAM),
+                        facebook = enlace(RedSocial.FACEBOOK),
+                        youtube = enlace(RedSocial.YOUTUBE)
                     )
                 )
             }.onSuccess {
@@ -150,6 +167,10 @@ class MascotaFormViewModel(
             guardando = false
         }
     }
+
+    /** Enlace listo para guardar, o null si el campo quedó vacío. */
+    private fun enlace(red: RedSocial): String? =
+        red.normalizar(redes[red].orEmpty()).getOrNull()?.takeIf { it.isNotEmpty() }
 
     fun eliminar(onListo: () -> Unit) {
         val m = original ?: return

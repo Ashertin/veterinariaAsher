@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [UsuarioEntity::class, MascotaEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class VetDatabase : RoomDatabase() {
@@ -24,6 +24,15 @@ abstract class VetDatabase : RoomDatabase() {
             }
         }
 
+        /** v4: redes sociales de la mascota (TikTok, Instagram, Facebook, YouTube). */
+        val MIGRACION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf("tiktok", "instagram", "facebook", "youtube").forEach { col ->
+                    db.execSQL("ALTER TABLE mascotas ADD COLUMN $col TEXT")
+                }
+            }
+        }
+
         @Volatile
         private var instancia: VetDatabase? = null
 
@@ -34,7 +43,7 @@ abstract class VetDatabase : RoomDatabase() {
                     VetDatabase::class.java,
                     "vetcare.db"
                 )
-                    .addMigrations(MIGRACION_2_3)
+                    .addMigrations(MIGRACION_2_3, MIGRACION_3_4)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instancia = it }
