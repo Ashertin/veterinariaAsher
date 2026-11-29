@@ -1,0 +1,19 @@
+package com.example.veterinariaasher.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface UsuarioDao {
+    @Query("SELECT * FROM usuarios WHERE usuario = :usuario LIMIT 1")
+    suspend fun buscarPorUsuario(usuario: String): UsuarioEntity?
+
+    @Query("SELECT * FROM usuarios WHERE id = :id")
+    fun observarPorId(id: Int): Flow<UsuarioEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertarTodos(usuarios: List<UsuarioEntity>)
+}
