@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.R
 import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.ui.components.BotonVolver
 
 /** Crear una cuenta nueva. Al terminar, la sesión queda iniciada. */
 @Composable
@@ -47,7 +48,7 @@ fun RegistroScreen(onRegistrado: () -> Unit, onIrALogin: () -> Unit) {
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(12.dp))
+        BotonVolver(onClick = onIrALogin, modifier = Modifier.align(Alignment.Start))
         Image(
             painter = painterResource(R.drawable.logo_perro),
             contentDescription = "Logo Veterinaria Asher",

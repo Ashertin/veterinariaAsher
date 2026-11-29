@@ -31,9 +31,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.veterinariaasher.app.R
 import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.ui.components.BotonVolver
 
 @Composable
-fun LoginScreen(onLoginExitoso: () -> Unit, onRegistrarse: () -> Unit) {
+fun LoginScreen(onLoginExitoso: () -> Unit, onRegistrarse: () -> Unit, onVolver: () -> Unit) {
     val container = appContainer()
     val vm: LoginViewModel = viewModel(factory = viewModelFactory {
         initializer { LoginViewModel(container.usuarioRepository) }
@@ -74,6 +75,7 @@ fun LoginScreen(onLoginExitoso: () -> Unit, onRegistrarse: () -> Unit) {
                     .clip(CircleShape)
                     .border(4.dp, MaterialTheme.colorScheme.background, CircleShape)
             )
+            BotonVolver(onClick = onVolver, sobreFoto = true, modifier = Modifier.padding(12.dp))
         }
 
         Column(

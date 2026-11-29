@@ -149,7 +149,12 @@ fun VetNavHost() {
             composable(Rutas.LOGIN) {
                 LoginScreen(
                     onLoginExitoso = { navController.irARaiz(Rutas.INICIO) },
-                    onRegistrarse = { navController.navigate(Rutas.REGISTRO) { launchSingleTop = true } }
+                    onRegistrarse = { navController.navigate(Rutas.REGISTRO) { launchSingleTop = true } },
+                    onVolver = {
+                        // Tras cerrar sesión el login queda solo en el historial: se abre la bienvenida
+                        if (navController.previousBackStackEntry != null) navController.navigateUp()
+                        else navController.irARaiz(Rutas.BIENVENIDA)
+                    }
                 )
             }
             composable(Rutas.REGISTRO) {
