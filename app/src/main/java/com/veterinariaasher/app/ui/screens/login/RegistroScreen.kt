@@ -1,5 +1,7 @@
 package com.veterinariaasher.app.ui.screens.login
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -27,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.veterinariaasher.app.ui.components.BotonPrincipal
+import com.veterinariaasher.app.ui.components.BotonSecundario
 import com.veterinariaasher.app.R
 import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.ui.components.BotonVolver
@@ -49,7 +53,6 @@ fun RegistroScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -150,15 +153,7 @@ fun RegistroScreen(
             Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = { vm.registrar(onRegistrado) },
-            enabled = !vm.cargando,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().height(56.dp)
-        ) {
-            if (vm.cargando) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-            else Text("Crear cuenta", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
+        BotonPrincipal("Crear cuenta", onClick = { vm.registrar(onRegistrado) }, cargando = vm.cargando, icono = Icons.Rounded.PersonAdd, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(12.dp))
         TextButton(onClick = onIrALogin) {
             Text("¿Ya tienes cuenta? ")

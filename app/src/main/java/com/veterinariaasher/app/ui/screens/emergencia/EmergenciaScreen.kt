@@ -50,7 +50,7 @@ fun EmergenciaScreen() {
     val lista = remember(pos, registradas) { VeterinariasPereira.ordenadas(pos?.lat, pos?.lon, registradas = registradas) }
 
     LazyColumn(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

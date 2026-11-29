@@ -35,6 +35,14 @@ import androidx.navigation.navArgument
 import com.veterinariaasher.app.R
 import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.ui.components.CambiarClaveDialog
+import com.veterinariaasher.app.ui.components.MenuPerfil
+import com.veterinariaasher.app.ui.theme.FondoPatron
+import com.veterinariaasher.app.ui.components.degradadoMarca
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.ui.graphics.Color
 import com.veterinariaasher.app.ui.screens.bienvenida.BienvenidaScreen
 import com.veterinariaasher.app.ui.sensor.EscucharAgitado
 import com.veterinariaasher.app.ui.screens.citas.CitaFormScreen
@@ -63,6 +71,7 @@ fun VetNavHost() {
     val rutaActual = entrada?.destination?.route
 
     val sesionId by container.sesion.usuarioId.collectAsStateWithLifecycle()
+    val temaActual by container.preferenciaTema.tema.collectAsStateWithLifecycle()
     val usuario by container.usuarioRepository.usuarioActivo.collectAsStateWithLifecycle(initialValue = null)
 
     // La pantalla inicial depende de si hay sesión guardada
@@ -85,6 +94,7 @@ fun VetNavHost() {
     val esPrestador by container.modoPrestador.esPrestador.collectAsStateWithLifecycle()
     LaunchedEffect(usuario?.usuario) {
         container.modoPrestador.cargar(usuario?.usuario)
+        container.preferenciaTema.cargar(usuario?.usuario)
         // Se confirma con el servidor (si no hay internet se usa lo recordado)
         if (usuario != null) container.prestadorRepository.miPerfil()
     }
@@ -118,52 +128,64 @@ fun VetNavHost() {
         onAgitado = abrirEmergencia
     )
 
+    FondoPatron {
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             if (!enLogin) {
-                TopAppBar(
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                painter = painterResource(R.drawable.logo_perro),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(36.dp).clip(CircleShape)
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text("Veterinaria Asher", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        }
-                    },
-                    navigationIcon = {
-                        if (!enPestana) {
-                            TextButton(onClick = { navController.navigateUp() }) {
-                                Text("←", fontSize = 22.sp, color = MaterialTheme.colorScheme.onPrimary)
+                val titulo = tituloDe(rutaActual)
+                Box(Modifier.background(degradadoMarca())) {
+                    TopAppBar(
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (titulo == null) {
+                                    Image(
+                                        painter = painterResource(R.drawable.logo_perro),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(36.dp).clip(CircleShape)
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                }
+                                Text(titulo ?: "Veterinaria Asher", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                             }
-                        }
-                    },
-                    actions = {
-                        TextButton(onClick = { mostrarCambiarClave = true }) {
-                            Text("🔑", fontSize = 18.sp)
-                        }
-                        TextButton(onClick = { container.usuarioRepository.cerrarSesion() }) {
-                            Text("Salir ⎋", color = MaterialTheme.colorScheme.onPrimary)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        titleContentColor = MaterialTheme.colorScheme.onPrimary
+                        },
+                        navigationIcon = {
+                            if (!enPestana) {
+                                IconButton(onClick = { navController.navigateUp() }) {
+                                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver", tint = Color.White)
+                                }
+                            }
+                        },
+                        actions = {
+                            usuario?.let { u ->
+                                MenuPerfil(
+                                    nombre = u.nombre,
+                                    usuario = u.usuario,
+                                    rol = when { esDueno -> "Dueño"; esPrestador -> "Prestador"; else -> "Usuario" },
+                                    temaActual = temaActual,
+                                    onTema = container.preferenciaTema::elegir,
+                                    onCambiarClave = { mostrarCambiarClave = true },
+                                    onCerrarSesion = { container.usuarioRepository.cerrarSesion() }
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            titleContentColor = Color.White
+                        )
                     )
-                )
+                }
             }
         },
         bottomBar = {
             if (enPestana) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), tonalElevation = 0.dp) {
                     pestanas.forEach { p ->
                         NavigationBarItem(
                             selected = rutaActual == p.ruta,
                             onClick = { navController.irAPestana(p.ruta) },
-                            icon = { Text(p.emoji, fontSize = 22.sp) },
+                            icon = { Icon(p.icono, contentDescription = p.etiqueta) },
                             label = { Text(p.etiqueta, fontWeight = FontWeight.SemiBold) },
                             colors = NavigationBarItemDefaults.colors(
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer,
@@ -182,7 +204,7 @@ fun VetNavHost() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Rutas.BIENVENIDA) {
-                BienvenidaScreen(onComenzar = { tipo ->
+                BienvenidaScreen(tema = temaActual, onTema = container.preferenciaTema::elegir, onComenzar = { tipo ->
                     tipoInicio = when (tipo) { true -> 1; false -> 2; null -> 0 }
                     navController.navigate(Rutas.LOGIN)
                 })
@@ -330,6 +352,7 @@ fun VetNavHost() {
                 )
             }
         }
+    }
     }
 }
 

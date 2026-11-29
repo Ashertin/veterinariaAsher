@@ -1,5 +1,8 @@
 package com.veterinariaasher.app.ui.screens.citas
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
@@ -16,6 +19,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.veterinariaasher.app.ui.components.BotonPrincipal
+import com.veterinariaasher.app.ui.components.BotonSecundario
 import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.ui.components.BotonesRedes
 import com.veterinariaasher.app.ui.components.ContactoPrestador
@@ -94,9 +99,7 @@ fun CitaFormScreen(
         if (vm.servicio.isNotBlank()) SeccionPrestador(vm, onVerPerfil)
 
         Text("Fecha", fontWeight = FontWeight.SemiBold)
-        OutlinedButton(onClick = { mostrarCalendario = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (vm.fecha.isBlank()) "📆 Elegir fecha" else "📆 ${vm.fecha}")
-        }
+        BotonSecundario(if (vm.fecha.isBlank()) "Elegir fecha" else vm.fecha, onClick = { mostrarCalendario = true }, icono = Icons.Rounded.CalendarMonth, modifier = Modifier.fillMaxWidth())
 
         Text("Hora", fontWeight = FontWeight.SemiBold)
         when {
@@ -150,17 +153,14 @@ fun CitaFormScreen(
 
         vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-        Button(
+        BotonPrincipal(
+            if (vm.enviando) "Enviando..." else if (vm.esNueva) "Agendar cita" else "Guardar cambios",
             onClick = { vm.guardar() },
-            enabled = !vm.enviando && vm.citaConfirmada == null,
-            modifier = Modifier.fillMaxWidth().height(50.dp)
-        ) {
-            if (vm.enviando) {
-                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                Text("Enviando al servidor...")
-            } else Text(if (vm.esNueva) "Agendar cita" else "Guardar cambios")
-        }
+            enabled = vm.citaConfirmada == null,
+            cargando = vm.enviando,
+            icono = Icons.Rounded.EventAvailable,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 
     // Confirmación: el formulario se cierra cuando el usuario acepta el mensaje

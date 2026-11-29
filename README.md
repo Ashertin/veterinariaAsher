@@ -41,6 +41,16 @@ Aplicación Android para la **Veterinaria Asher** de Pereira. Cada dueño tiene 
 
 ---
 
+## 🎨 Diseño y temas
+
+- **Tres temas a elección de cada usuario:** **Azul**, **Rosa** y **Negro**. Cada cuenta recuerda el suyo; se cambia en el menú de perfil (círculo con la inicial, arriba a la derecha) o en la bienvenida antes de entrar.
+- **Fondo con patrón de mascotas** (perros, gatos, conejos, huellas, estetoscopios) en el color de cada tema, detrás de todas las pantallas.
+- **Botones con degradado**, forma de píldora, brillo del color del tema y animación al presionar.
+- **Íconos Material** en la barra inferior y en los botones; **título de cada pantalla** en la barra superior con degradado.
+- **Menú de perfil** con el tema, *Cambiar contraseña* y *Cerrar sesión*.
+
+---
+
 ## 👤 Usuarios de prueba
 
 | Usuario | Contraseña | Nombre |

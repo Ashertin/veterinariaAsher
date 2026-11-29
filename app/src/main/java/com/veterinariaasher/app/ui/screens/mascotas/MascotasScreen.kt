@@ -35,6 +35,7 @@ fun MascotasScreen(
     val mascotas by vm.mascotas.collectAsStateWithLifecycle()
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onNueva) { Text("＋ Agregar mascota") }

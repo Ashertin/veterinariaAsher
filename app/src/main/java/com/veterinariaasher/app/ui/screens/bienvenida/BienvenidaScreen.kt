@@ -1,5 +1,15 @@
 package com.veterinariaasher.app.ui.screens.bienvenida
 
+import com.veterinariaasher.app.ui.components.BotonPrincipal
+import com.veterinariaasher.app.ui.components.BotonSecundario
+import com.veterinariaasher.app.ui.components.SelectorTema
+import com.veterinariaasher.app.ui.theme.TemaApp
+import com.veterinariaasher.app.ui.theme.LocalTemaApp
+import com.veterinariaasher.app.ui.theme.colorProfundo
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -27,11 +37,14 @@ import com.veterinariaasher.app.ui.theme.VeterinariaAsherTheme
 /** Primera pantalla: presenta la veterinaria antes de pedir el inicio de sesión. */
 @Composable
 /** [onComenzar] recibe null = dueño de mascota, true = veterinario, false = otro prestador. */
-fun BienvenidaScreen(onComenzar: (tipoPrestador: Boolean?) -> Unit) {
+fun BienvenidaScreen(
+    onComenzar: (tipoPrestador: Boolean?) -> Unit,
+    tema: TemaApp = TemaApp.AZUL,
+    onTema: (TemaApp) -> Unit = {}
+) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
         Box(
@@ -53,10 +66,21 @@ fun BienvenidaScreen(onComenzar: (tipoPrestador: Boolean?) -> Unit) {
                     .background(
                         Brush.verticalGradient(
                             0.55f to Color.Transparent,
-                            1f to Color(0xCC0C3E61)
+                            1f to LocalTemaApp.current.colorProfundo().copy(alpha = 0.8f)
                         )
                     )
             )
+            // Elegir el color de la app antes de entrar (Azul o Rosa)
+            Row(
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(14.dp)
+                    .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.25f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Tema", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(8.dp))
+                SelectorTema(tema, onTema, tamano = 26)
+            }
             Column(Modifier.align(Alignment.BottomStart).padding(24.dp)) {
                 Text("Veterinaria Asher", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                 Text("Cuidamos a quienes más amas 💙", color = Color.White, fontSize = 17.sp)
@@ -75,28 +99,9 @@ fun BienvenidaScreen(onComenzar: (tipoPrestador: Boolean?) -> Unit) {
             Spacer(Modifier.height(8.dp))
             Text("¿Cómo quieres usar la app?", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground)
-            Button(
-                onClick = { onComenzar(null) },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().height(56.dp)
-            ) {
-                Text("🐶  Tengo mascotas", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            }
-            OutlinedButton(
-                onClick = { onComenzar(true) },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                Text("🩺  Soy veterinario", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-            OutlinedButton(
-                onClick = { onComenzar(false) },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            ) {
-                Text("✂️  Ofrezco peluquería, paseos, guardería o entrenamiento",
-                    fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            }
+            BotonPrincipal("Tengo mascotas", onClick = { onComenzar(null) }, icono = Icons.Rounded.Pets, modifier = Modifier.fillMaxWidth())
+            BotonSecundario("Soy veterinario", onClick = { onComenzar(true) }, icono = Icons.Rounded.MedicalServices, modifier = Modifier.fillMaxWidth())
+            BotonSecundario("Ofrezco peluquería, paseos, guardería o entrenamiento", onClick = { onComenzar(false) }, icono = Icons.Rounded.ContentCut, modifier = Modifier.fillMaxWidth())
             Text(
                 "Pereira, Risaralda",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

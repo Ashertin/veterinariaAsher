@@ -1,5 +1,7 @@
 package com.veterinariaasher.app.ui.components
 
+import com.veterinariaasher.app.ui.theme.LocalTemaApp
+import com.veterinariaasher.app.ui.theme.colorProfundo
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -20,7 +22,7 @@ fun BotonVolver(onClick: () -> Unit, modifier: Modifier = Modifier, sobreFoto: B
         shape = RoundedCornerShape(50),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
         colors = if (sobreFoto) ButtonDefaults.filledTonalButtonColors(
-            containerColor = Color(0x990C3E61), contentColor = Color.White
+            containerColor = LocalTemaApp.current.colorProfundo().copy(alpha = 0.6f), contentColor = Color.White
         ) else ButtonDefaults.filledTonalButtonColors()
     ) {
         Text("←  Volver", fontWeight = FontWeight.Bold)

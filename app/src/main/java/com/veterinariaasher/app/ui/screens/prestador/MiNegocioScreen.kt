@@ -39,7 +39,7 @@ fun MiNegocioScreen(onRegistrar: (veterinario: Boolean?) -> Unit, onEditar: () -
     LaunchedEffect(Unit) { vm.cargar() } // se recarga cada vez que se entra
     LaunchedEffect(vm.mensaje) { vm.mensaje?.let { snackbar.showSnackbar(it); vm.mensajeMostrado() } }
 
-    Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (val e = vm.estado) {
                 EstadoNegocio.Cargando -> EstadoCargando("Cargando tu negocio...")

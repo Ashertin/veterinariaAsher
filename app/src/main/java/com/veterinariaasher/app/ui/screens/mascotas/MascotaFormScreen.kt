@@ -1,5 +1,7 @@
 package com.veterinariaasher.app.ui.screens.mascotas
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,6 +19,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.veterinariaasher.app.ui.components.BotonPrincipal
+import com.veterinariaasher.app.ui.components.BotonSecundario
 import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.data.model.RedSocial
 import com.veterinariaasher.app.data.model.UnidadEdad
@@ -148,14 +152,7 @@ fun MascotaFormScreen(mascotaId: Int, onListo: () -> Unit) {
 
         vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-        Button(
-            onClick = { vm.guardar(onListo) },
-            enabled = !vm.guardando,
-            modifier = Modifier.fillMaxWidth().height(50.dp)
-        ) {
-            if (vm.guardando) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-            else Text(if (vm.esNueva) "Guardar mascota" else "Guardar cambios")
-        }
+        BotonPrincipal(if (vm.esNueva) "Guardar mascota" else "Guardar cambios", onClick = { vm.guardar(onListo) }, cargando = vm.guardando, icono = Icons.Rounded.Save, modifier = Modifier.fillMaxWidth())
         if (!vm.esNueva) {
             OutlinedButton(
                 onClick = { confirmarBorrado = true },

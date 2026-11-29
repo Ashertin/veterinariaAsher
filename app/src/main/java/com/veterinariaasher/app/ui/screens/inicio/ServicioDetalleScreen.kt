@@ -1,5 +1,7 @@
 package com.veterinariaasher.app.ui.screens.inicio
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.veterinariaasher.app.ui.components.BotonPrincipal
+import com.veterinariaasher.app.ui.components.BotonSecundario
 import com.veterinariaasher.app.data.model.CatalogoServicios
 import com.veterinariaasher.app.data.model.comoPesos
 import com.veterinariaasher.app.ui.components.EstadoVacio
@@ -48,12 +52,6 @@ fun ServicioDetalleScreen(
                 Text("⏱ Duración aproximada: $duracion", fontWeight = FontWeight.SemiBold)
             }
         }
-        Button(
-            onClick = { onAgendar(servicio.nombre) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = servicio.color)
-        ) {
-            Text("Agendar ${servicio.nombre}")
-        }
+        BotonPrincipal("Agendar ${servicio.nombre}", onClick = { onAgendar(servicio.nombre) }, icono = Icons.Rounded.CalendarMonth, modifier = Modifier.fillMaxWidth())
     }
 }

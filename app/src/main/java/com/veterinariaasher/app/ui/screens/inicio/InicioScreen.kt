@@ -1,5 +1,11 @@
 package com.veterinariaasher.app.ui.screens.inicio
 
+import com.veterinariaasher.app.ui.components.BotonPrincipal
+import com.veterinariaasher.app.ui.components.BotonSecundario
+import com.veterinariaasher.app.ui.theme.LocalTemaApp
+import com.veterinariaasher.app.ui.theme.colorProfundo
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -39,7 +45,7 @@ fun InicioScreen(
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         contentPadding = PaddingValues(16.dp)
     ) {
@@ -81,7 +87,7 @@ private fun Portada(nombreUsuario: String, onAgendarCita: () -> Unit) {
         )
         Box(
             Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(listOf(Color(0xE60C3E61), Color(0x660C3E61), Color.Transparent))
+                LocalTemaApp.current.colorProfundo().let { c -> Brush.horizontalGradient(listOf(c.copy(alpha = 0.9f), c.copy(alpha = 0.4f), Color.Transparent)) }
             )
         )
         Column(
@@ -91,16 +97,10 @@ private fun Portada(nombreUsuario: String, onAgendarCita: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             Text("¿Cómo está tu peludito hoy?", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
             Spacer(Modifier.height(14.dp))
-            Button(
-                onClick = onAgendarCita,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = MaterialTheme.colorScheme.onTertiary
-                ),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text("📅  Agendar cita", fontWeight = FontWeight.Bold)
-            }
+            BotonPrincipal(
+                "Agendar cita", onClick = onAgendarCita, icono = Icons.Rounded.CalendarMonth, alto = 48.dp,
+                degradado = Brush.linearGradient(listOf(Color(0xFFF5B97A), Color(0xFFE08A3C)))
+            )
         }
     }
 }

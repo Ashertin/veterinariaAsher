@@ -1,5 +1,7 @@
 package com.veterinariaasher.app.ui.screens.prestador
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +25,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import coil3.compose.AsyncImage
+import com.veterinariaasher.app.ui.components.BotonPrincipal
+import com.veterinariaasher.app.ui.components.BotonSecundario
 import com.veterinariaasher.app.appContainer
 import com.veterinariaasher.app.data.model.RedSocial
 import com.veterinariaasher.app.data.remote.PrestadorDto
@@ -181,15 +185,7 @@ fun PrestadorFormScreen(veterinarioInicial: Boolean?, onListo: () -> Unit) {
 
         vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
 
-        Button(
-            onClick = vm::guardar,
-            enabled = !vm.guardando,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().height(56.dp)
-        ) {
-            if (vm.guardando) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-            else Text(if (vm.esNuevo) "Publicar mi perfil" else "Guardar cambios", fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        }
+        BotonPrincipal(if (vm.esNuevo) "Publicar mi perfil" else "Guardar cambios", onClick = vm::guardar, cargando = vm.guardando, icono = Icons.Rounded.Publish, modifier = Modifier.fillMaxWidth())
     }
 
     // Confirmación al guardar

@@ -15,6 +15,7 @@ import com.veterinariaasher.app.data.repository.MascotaRepository
 import com.veterinariaasher.app.data.repository.PrestadorRepository
 import com.veterinariaasher.app.data.repository.UsuarioRepository
 import com.veterinariaasher.app.data.session.ModoPrestador
+import com.veterinariaasher.app.data.session.PreferenciaTema
 import com.veterinariaasher.app.data.session.SesionManager
 import kotlinx.coroutines.flow.first
 
@@ -24,6 +25,7 @@ class AppContainer(context: Context) {
     val sesion = SesionManager(context)
     val tituloLocal = TituloLocal(context)
     val modoPrestador = ModoPrestador(context)
+    val preferenciaTema = PreferenciaTema(context)
 
     private val mockApi = RetrofitClient.crear(ApiConfig.MOCKAPI_BASE_URL)
     private val citaApi: CitaApi = mockApi.create(CitaApi::class.java)

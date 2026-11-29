@@ -1,5 +1,12 @@
 package com.veterinariaasher.app.ui.screens.login
 
+import com.veterinariaasher.app.ui.components.BotonPrincipal
+import com.veterinariaasher.app.ui.components.BotonSecundario
+import com.veterinariaasher.app.ui.theme.LocalTemaApp
+import com.veterinariaasher.app.ui.theme.colorProfundo
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,7 +57,6 @@ fun LoginScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
         // Encabezado con la foto de la veterinaria y el logo
@@ -68,7 +74,7 @@ fun LoginScreen(
                 Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0x330C3E61), Color(0xAA0C3E61))))
+                    .background(LocalTemaApp.current.colorProfundo().let { c -> Brush.verticalGradient(listOf(c.copy(alpha = 0.2f), c.copy(alpha = 0.67f))) })
             )
             Image(
                 painter = painterResource(R.drawable.logo_perro),
@@ -130,31 +136,16 @@ fun LoginScreen(
                 Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(24.dp))
-            Button(
-                onClick = { vm.iniciarSesion(onLoginExitoso) },
-                enabled = !vm.cargando,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().height(56.dp)
-            ) {
-                if (vm.cargando) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                else Text("Ingresar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            }
+            BotonPrincipal("Ingresar", onClick = { vm.iniciarSesion(onLoginExitoso) }, cargando = vm.cargando, icono = Icons.AutoMirrored.Rounded.Login, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(16.dp))
-            OutlinedButton(
-                onClick = onRegistrarse,
-                enabled = !vm.cargando,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                Text(
-                    when (tipoPrestador) {
-                        true -> "¿Eres nuevo? Regístrate como veterinario"
-                        false -> "¿Eres nuevo? Regístrate como prestador"
-                        null -> "¿Eres nuevo? Regístrate"
-                    },
-                    fontSize = 16.sp, fontWeight = FontWeight.Bold
-                )
-            }
+            BotonSecundario(
+                when (tipoPrestador) {
+                    true -> "¿Eres nuevo? Regístrate como veterinario"
+                    false -> "¿Eres nuevo? Regístrate como prestador"
+                    null -> "¿Eres nuevo? Regístrate"
+                },
+                onClick = onRegistrarse, enabled = !vm.cargando, icono = Icons.Rounded.PersonAdd, modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

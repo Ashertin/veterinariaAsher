@@ -1,5 +1,14 @@
 package com.veterinariaasher.app.ui.navigation
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WorkOutline
+import androidx.compose.ui.graphics.vector.ImageVector
+
 // Rutas de navegación de la app
 object Rutas {
     const val BIENVENIDA = "bienvenida"
@@ -41,28 +50,47 @@ object Rutas {
 }
 
 /** Pestañas de la barra inferior */
-data class Pestana(val ruta: String, val emoji: String, val etiqueta: String)
+data class Pestana(val ruta: String, val icono: ImageVector, val etiqueta: String)
 
 /** Barra del dueño de mascotas */
 val pestanasCliente = listOf(
-    Pestana(Rutas.INICIO, "🏠", "Inicio"),
-    Pestana(Rutas.MASCOTAS, "🐶", "Mascotas"),
-    Pestana(Rutas.CITAS, "📅", "Citas"),
-    Pestana(Rutas.CLIMA, "🌤️", "Clima")
+    Pestana(Rutas.INICIO, Icons.Rounded.Home, "Inicio"),
+    Pestana(Rutas.MASCOTAS, Icons.Rounded.Pets, "Mascotas"),
+    Pestana(Rutas.CITAS, Icons.Rounded.CalendarMonth, "Citas"),
+    Pestana(Rutas.CLIMA, Icons.Rounded.WbSunny, "Clima")
 )
 
 /** Barra del dueño de Veterinaria Asher: la del cliente más el panel de supervisión */
 val pestanasDueno = listOf(
-    Pestana(Rutas.INICIO, "🏠", "Inicio"),
-    Pestana(Rutas.CITAS, "📅", "Citas"),
-    Pestana(Rutas.SUPERVISION, "🛡️", "Supervisión"),
-    Pestana(Rutas.MASCOTAS, "🐶", "Mascotas"),
-    Pestana(Rutas.CLIMA, "🌤️", "Clima")
+    Pestana(Rutas.INICIO, Icons.Rounded.Home, "Inicio"),
+    Pestana(Rutas.CITAS, Icons.Rounded.CalendarMonth, "Citas"),
+    Pestana(Rutas.SUPERVISION, Icons.Rounded.AdminPanelSettings, "Supervisión"),
+    Pestana(Rutas.MASCOTAS, Icons.Rounded.Pets, "Mascotas"),
+    Pestana(Rutas.CLIMA, Icons.Rounded.WbSunny, "Clima")
 )
 
 /** Barra del veterinario o cuidador: su agenda siempre a la mano */
 val pestanasPrestador = listOf(
-    Pestana(Rutas.MI_NEGOCIO, "💼", "Mi agenda"),
-    Pestana(Rutas.INICIO, "🏠", "Inicio"),
-    Pestana(Rutas.CLIMA, "🌤️", "Clima")
+    Pestana(Rutas.MI_NEGOCIO, Icons.Rounded.WorkOutline, "Mi agenda"),
+    Pestana(Rutas.INICIO, Icons.Rounded.Home, "Inicio"),
+    Pestana(Rutas.CLIMA, Icons.Rounded.WbSunny, "Clima")
 )
+
+/** Título de la barra superior según la pantalla (null = la marca con el logo). */
+fun tituloDe(ruta: String?): String? = when {
+    ruta == null || ruta == Rutas.INICIO -> null
+    ruta == Rutas.MASCOTAS -> "Mis mascotas"
+    ruta == Rutas.MASCOTA_FORM -> "Mascota"
+    ruta == Rutas.CITAS -> "Mis citas"
+    ruta.startsWith("cita/nueva") -> "Agendar cita"
+    ruta == Rutas.CITA_EDITAR -> "Editar cita"
+    ruta == Rutas.CLIMA -> "Clima y cuidados"
+    ruta == Rutas.EMERGENCIA -> "Emergencia"
+    ruta == Rutas.SERVICIO -> "Servicio"
+    ruta == Rutas.MI_NEGOCIO -> "Mi agenda"
+    ruta.startsWith("prestador") -> "Mi perfil de prestador"
+    ruta == Rutas.DIRECTORIO -> "Profesionales"
+    ruta == Rutas.PERFIL_PRESTADOR -> "Perfil profesional"
+    ruta == Rutas.SUPERVISION -> "Supervisión"
+    else -> null
+}

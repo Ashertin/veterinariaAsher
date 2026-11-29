@@ -45,7 +45,7 @@ fun SupervisionScreen(onVerPerfil: (String) -> Unit) {
     LaunchedEffect(Unit) { vm.cargar() }
     LaunchedEffect(vm.mensaje) { vm.mensaje?.let { snackbar.showSnackbar(it); vm.mensajeMostrado() } }
 
-    Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (val e = vm.estado) {
                 EstadoSupervision.Cargando -> EstadoCargando("Cargando la supervisión...")
