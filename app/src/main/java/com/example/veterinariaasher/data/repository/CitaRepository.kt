@@ -3,7 +3,6 @@ package com.example.veterinariaasher.data.repository
 import com.example.veterinariaasher.data.remote.ApiConfig
 import com.example.veterinariaasher.data.remote.CitaApi
 import com.example.veterinariaasher.data.remote.CitaDto
-import kotlinx.coroutines.flow.first
 import retrofit2.HttpException
 
 /**
@@ -12,13 +11,15 @@ import retrofit2.HttpException
  */
 class CitaRepository(
     private val api: CitaApi,
-    private val usuarios: UsuarioRepository
+    private val apiConfigurada: Boolean = ApiConfig.mockApiConfigurada,
+    /** Devuelve el nombre de usuario de la sesión activa (null si no hay sesión). */
+    private val usuarioActivo: suspend () -> String?
 ) {
     private suspend fun usuarioActual(): String =
-        usuarios.usuarioActivo.first()?.usuario ?: throw IllegalStateException("No hay sesión activa")
+        usuarioActivo() ?: throw IllegalStateException("No hay sesión activa")
 
     private fun verificarConfiguracion() {
-        check(ApiConfig.mockApiConfigurada) {
+        check(apiConfigurada) {
             "Falta configurar la URL de MockAPI en data/remote/ApiConfig.kt"
         }
     }

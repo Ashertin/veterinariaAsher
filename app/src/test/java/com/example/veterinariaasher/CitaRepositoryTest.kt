@@ -1,0 +1,113 @@
+package com.example.veterinariaasher
+
+import com.example.veterinariaasher.data.remote.CitaApi
+import com.example.veterinariaasher.data.remote.CitaDto
+import com.example.veterinariaasher.data.remote.RetrofitClient
+import com.example.veterinariaasher.data.remote.mensajeAmigable
+import com.example.veterinariaasher.data.repository.CitaRepository
+import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+
+/** Verifica que el CRUD de citas envía las peticiones correctas (servidor simulado). */
+class CitaRepositoryTest {
+    private lateinit var servidor: MockWebServer
+    private lateinit var repo: CitaRepository
+    private var usuario: String? = "asher"
+
+    @Before
+    fun preparar() {
+        servidor = MockWebServer().apply { start() }
+        val api = RetrofitClient.crear(servidor.url("/api/v1/").toString()).create(CitaApi::class.java)
+        repo = CitaRepository(api, apiConfigurada = true) { usuario }
+    }
+
+    @After
+    fun cerrar() = servidor.shutdown()
+
+    private fun json(code: Int, body: String) =
+        MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body)
+
+    @Test
+    fun listar_filtraPorUsuarioYOrdenaPorFecha() = runTest {
+        servidor.enqueue(json(200, """[
+            {"id":"2","usuario":"asher","mascota":"Toby","servicio":"Vacunación","fecha":"2026-12-10","hora":"09:00"},
+            {"id":"1","usuario":"asher","mascota":"Luna","servicio":"Cirugía","fecha":"2026-12-05","hora":"08:00"},
+            {"id":"3","usuario":"maria","mascota":"Michi","servicio":"Laboratorio","fecha":"2026-12-01","hora":"08:00"}
+        ]"""))
+
+        val citas = repo.listar().getOrThrow()
+
+        val pedido = servidor.takeRequest()
+        assertEquals("GET", pedido.method)
+        assertEquals("/api/v1/citas?usuario=asher", pedido.path)
+        assertEquals(listOf("1", "2"), citas.map { it.id }) // sin la cita de maria, en orden
+    }
+
+    @Test
+    fun listar_404DeMockApiEsListaVacia() = runTest {
+        servidor.enqueue(json(404, "\"Not found\""))
+        assertTrue(repo.listar().getOrThrow().isEmpty())
+    }
+
+    @Test
+    fun guardar_nuevaHacePostConElUsuarioActivo() = runTest {
+        servidor.enqueue(json(201, """{"id":"7","usuario":"asher","mascota":"Toby"}"""))
+
+        val creada = repo.guardar(CitaDto(mascota = "Toby", usuario = "otro")).getOrThrow()
+
+        val pedido = servidor.takeRequest()
+        assertEquals("POST", pedido.method)
+        assertEquals("/api/v1/citas", pedido.path)
+        assertTrue(pedido.body.readUtf8().contains("\"usuario\":\"asher\""))
+        assertEquals("7", creada.id)
+    }
+
+    @Test
+    fun guardar_existenteHacePut() = runTest {
+        servidor.enqueue(json(200, """{"id":"7","usuario":"asher","mascota":"Toby","hora":"10:00"}"""))
+
+        repo.guardar(CitaDto(id = "7", mascota = "Toby", hora = "10:00")).getOrThrow()
+
+        val pedido = servidor.takeRequest()
+        assertEquals("PUT", pedido.method)
+        assertEquals("/api/v1/citas/7", pedido.path)
+    }
+
+    @Test
+    fun eliminar_haceDelete() = runTest {
+        servidor.enqueue(json(200, """{"id":"7"}"""))
+
+        assertTrue(repo.eliminar("7").isSuccess)
+
+        val pedido = servidor.takeRequest()
+        assertEquals("DELETE", pedido.method)
+        assertEquals("/api/v1/citas/7", pedido.path)
+    }
+
+    @Test
+    fun obtener_citaDeOtroUsuarioFalla() = runTest {
+        servidor.enqueue(json(200, """{"id":"3","usuario":"maria"}"""))
+        assertTrue(repo.obtener("3").isFailure)
+    }
+
+    @Test
+    fun sinInternet_mensajeClaro() = runTest {
+        servidor.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+        val error = repo.listar().exceptionOrNull()
+        assertNotNull(error)
+        assertTrue(error!!.mensajeAmigable().contains("Sin conexión"))
+    }
+
+    @Test
+    fun sinSesion_noConsultaElServidor() = runTest {
+        usuario = null
+        assertTrue(repo.listar().isFailure)
+        assertEquals(0, servidor.requestCount)
+    }
+}

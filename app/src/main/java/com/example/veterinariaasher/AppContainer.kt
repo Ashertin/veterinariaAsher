@@ -11,6 +11,7 @@ import com.example.veterinariaasher.data.repository.ClimaRepository
 import com.example.veterinariaasher.data.repository.MascotaRepository
 import com.example.veterinariaasher.data.repository.UsuarioRepository
 import com.example.veterinariaasher.data.session.SesionManager
+import kotlinx.coroutines.flow.first
 
 /** Contenedor manual de dependencias: crea una sola vez la base de datos, Retrofit y los repositorios. */
 class AppContainer(context: Context) {
@@ -22,6 +23,6 @@ class AppContainer(context: Context) {
 
     val usuarioRepository = UsuarioRepository(db.usuarioDao(), sesion)
     val mascotaRepository = MascotaRepository(db.mascotaDao(), sesion)
-    val citaRepository = CitaRepository(citaApi, usuarioRepository)
+    val citaRepository = CitaRepository(citaApi) { usuarioRepository.usuarioActivo.first()?.usuario }
     val climaRepository = ClimaRepository(climaApi)
 }
