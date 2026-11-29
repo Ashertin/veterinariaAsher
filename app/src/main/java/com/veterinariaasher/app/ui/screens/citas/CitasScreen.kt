@@ -1,0 +1,131 @@
+package com.veterinariaasher.app.ui.screens.citas
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.data.model.CatalogoServicios
+import com.veterinariaasher.app.data.remote.CitaDto
+import com.veterinariaasher.app.ui.components.EstadoCargando
+import com.veterinariaasher.app.ui.components.EstadoError
+import com.veterinariaasher.app.ui.components.EstadoVacio
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CitasScreen(
+    onNueva: () -> Unit,
+    onEditar: (String) -> Unit
+) {
+    val container = appContainer()
+    val vm: CitasViewModel = viewModel(factory = viewModelFactory {
+        initializer { CitasViewModel(container.citaRepository) }
+    })
+    val snackbar = remember { SnackbarHostState() }
+    var porCancelar by remember { mutableStateOf<CitaDto?>(null) }
+
+    // Cada vez que se entra a la pantalla se consulta el servidor
+    LaunchedEffect(Unit) { vm.cargar() }
+    LaunchedEffect(vm.mensaje) {
+        vm.mensaje?.let { snackbar.showSnackbar(it); vm.mensajeMostrado() }
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(onClick = onNueva) { Text("＋ Nueva cita") }
+        }
+    ) { padding ->
+        PullToRefreshBox(
+            isRefreshing = vm.refrescando && vm.estado is EstadoCitas.Listo,
+            onRefresh = vm::cargar,
+            modifier = Modifier.padding(padding).fillMaxSize()
+        ) {
+            when (val e = vm.estado) {
+                EstadoCitas.Cargando -> EstadoCargando("Consultando tus citas en el servidor...")
+                is EstadoCitas.Error -> EstadoError(e.mensaje, onReintentar = vm::cargar)
+                is EstadoCitas.Listo ->
+                    if (e.citas.isEmpty()) {
+                        EstadoVacio("📅", "No tienes citas agendadas.\nToca \"Nueva cita\" para reservar una.")
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(e.citas, key = { it.id ?: it.hashCode().toString() }) { cita ->
+                                TarjetaCita(
+                                    cita = cita,
+                                    eliminando = vm.eliminando == cita.id,
+                                    onEditar = { cita.id?.let(onEditar) },
+                                    onCancelar = { porCancelar = cita }
+                                )
+                            }
+                        }
+                    }
+            }
+        }
+    }
+
+    porCancelar?.let { cita ->
+        AlertDialog(
+            onDismissRequest = { porCancelar = null },
+            title = { Text("¿Cancelar la cita?") },
+            text = { Text("${cita.servicio} para ${cita.mascota} el ${cita.fecha} a las ${cita.hora}. Se eliminará del servidor.") },
+            confirmButton = {
+                TextButton(onClick = { porCancelar = null; vm.eliminar(cita) }) { Text("Sí, cancelar") }
+            },
+            dismissButton = { TextButton(onClick = { porCancelar = null }) { Text("No") } }
+        )
+    }
+}
+
+@Composable
+private fun TarjetaCita(
+    cita: CitaDto,
+    eliminando: Boolean,
+    onEditar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    val servicio = CatalogoServicios.porNombre(cita.servicio)
+    Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(servicio?.emoji ?: "📅", fontSize = 28.sp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(cita.servicio, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("🐾 ${cita.mascota}")
+                }
+                AssistChip(onClick = {}, label = { Text(cita.estado) })
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("📆 ${cita.fecha}   🕒 ${cita.hora}", fontWeight = FontWeight.SemiBold)
+            if (cita.notas.isNotBlank()) {
+                Text("📝 ${cita.notas}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onEditar, enabled = !eliminando) { Text("Editar") }
+                TextButton(
+                    onClick = onCancelar,
+                    enabled = !eliminando,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    if (eliminando) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Text("Cancelar cita")
+                }
+            }
+        }
+    }
+}

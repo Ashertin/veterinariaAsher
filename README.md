@@ -69,7 +69,7 @@ Recurso `citas` con este modelo:
    `usuario`, `mascota`, `servicio`, `fecha`, `hora`, `notas`, `estado`.
    El campo `id` lo crea MockAPI solo. Deja el número de registros de ejemplo en **0**.
 3. Copia la URL del proyecto (algo como `https://6750a1b2c3d4e5f6a7b8c9d0.mockapi.io/api/v1/`).
-4. Pégala en `app/src/main/java/com/example/veterinariaasher/data/remote/ApiConfig.kt`:
+4. Pégala en `app/src/main/java/com/veterinariaasher/app/data/remote/ApiConfig.kt`:
    ```kotlin
    const val MOCKAPI_BASE_URL = "https://TU_ID.mockapi.io/api/v1/"   // debe terminar en /
    ```
@@ -129,7 +129,7 @@ Si la URL no está configurada, la pestaña Citas lo indica con un mensaje en lu
 Pantallas Compose → **ViewModel** → **Repository** → (Room | Retrofit)
 
 ```
-app/src/main/java/com/example/veterinariaasher/
+app/src/main/java/com/veterinariaasher/app/
 ├── MainActivity.kt
 ├── VetApp.kt                  # Application: crea el AppContainer y los usuarios de prueba
 ├── AppContainer.kt            # Inyección de dependencias manual

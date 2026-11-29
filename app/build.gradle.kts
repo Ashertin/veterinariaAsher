@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.veterinariaasher"
+    namespace = "com.veterinariaasher.app"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.veterinariaasher"
+        applicationId = "com.veterinariaasher.app"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

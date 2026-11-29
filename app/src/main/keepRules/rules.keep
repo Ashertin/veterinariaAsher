@@ -12,4 +12,4 @@
 #}
 
 # Modelos que Gson convierte desde/hacia JSON (Retrofit): R8 no debe renombrar sus campos
--keep class com.example.veterinariaasher.data.remote.** { *; }
+-keep class com.veterinariaasher.app.data.remote.** { *; }

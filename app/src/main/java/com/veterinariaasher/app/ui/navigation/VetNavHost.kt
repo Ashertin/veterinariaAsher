@@ -1,0 +1,264 @@
+package com.veterinariaasher.app.ui.navigation
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.veterinariaasher.app.R
+import com.veterinariaasher.app.appContainer
+import com.veterinariaasher.app.ui.screens.bienvenida.BienvenidaScreen
+import com.veterinariaasher.app.ui.sensor.EscucharAgitado
+import com.veterinariaasher.app.ui.screens.citas.CitaFormScreen
+import com.veterinariaasher.app.ui.screens.citas.CitasScreen
+import com.veterinariaasher.app.ui.screens.clima.ClimaScreen
+import com.veterinariaasher.app.ui.screens.emergencia.EmergenciaScreen
+import com.veterinariaasher.app.ui.screens.inicio.InicioScreen
+import com.veterinariaasher.app.ui.screens.inicio.ServicioDetalleScreen
+import com.veterinariaasher.app.ui.screens.login.LoginScreen
+import com.veterinariaasher.app.ui.screens.login.RegistroScreen
+import com.veterinariaasher.app.ui.screens.mascotas.MascotaFormScreen
+import com.veterinariaasher.app.ui.screens.mascotas.MascotasScreen
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VetNavHost() {
+    val container = appContainer()
+    val navController = rememberNavController()
+    val entrada by navController.currentBackStackEntryAsState()
+    val rutaActual = entrada?.destination?.route
+
+    val sesionId by container.sesion.usuarioId.collectAsStateWithLifecycle()
+    val usuario by container.usuarioRepository.usuarioActivo.collectAsStateWithLifecycle(initialValue = null)
+
+    // La pantalla inicial depende de si hay sesión guardada
+    val inicio = remember { if (container.sesion.usuarioId.value == null) Rutas.BIENVENIDA else Rutas.INICIO }
+
+    // Si la sesión se cierra, volvemos al login y borramos el historial de pantallas
+    LaunchedEffect(sesionId) {
+        if (sesionId == null && rutaActual != null && rutaActual != Rutas.LOGIN && rutaActual != Rutas.BIENVENIDA && rutaActual != Rutas.REGISTRO) {
+            navController.irARaiz(Rutas.LOGIN)
+        }
+    }
+
+    val enLogin = rutaActual == Rutas.LOGIN || rutaActual == Rutas.REGISTRO ||
+        rutaActual == Rutas.BIENVENIDA || rutaActual == null
+    val enPestana = pestanas.any { it.ruta == rutaActual }
+
+    // Sensor: agitar el teléfono abre la pantalla de emergencia (solo con sesión iniciada)
+    val abrirEmergencia = {
+        if (navController.currentDestination?.route != Rutas.EMERGENCIA) {
+            navController.navigate(Rutas.EMERGENCIA) { launchSingleTop = true }
+        }
+    }
+    val tieneAcelerometro = EscucharAgitado(
+        habilitado = !enLogin && rutaActual != Rutas.EMERGENCIA,
+        onAgitado = abrirEmergencia
+    )
+
+    Scaffold(
+        topBar = {
+            if (!enLogin) {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                painter = painterResource(R.drawable.logo_perro),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(36.dp).clip(CircleShape)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text("Veterinaria Asher", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        }
+                    },
+                    navigationIcon = {
+                        if (!enPestana) {
+                            TextButton(onClick = { navController.navigateUp() }) {
+                                Text("←", fontSize = 22.sp, color = MaterialTheme.colorScheme.onPrimary)
+                            }
+                        }
+                    },
+                    actions = {
+                        TextButton(onClick = { container.usuarioRepository.cerrarSesion() }) {
+                            Text("Salir ⎋", color = MaterialTheme.colorScheme.onPrimary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                )
+            }
+        },
+        bottomBar = {
+            if (enPestana) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
+                    pestanas.forEach { p ->
+                        NavigationBarItem(
+                            selected = rutaActual == p.ruta,
+                            onClick = { navController.irAPestana(p.ruta) },
+                            icon = { Text(p.emoji, fontSize = 22.sp) },
+                            label = { Text(p.etiqueta, fontWeight = FontWeight.SemiBold) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary
+                            )
+                        )
+                    }
+                }
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = inicio,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(Rutas.BIENVENIDA) {
+                BienvenidaScreen(onComenzar = { navController.navigate(Rutas.LOGIN) })
+            }
+            composable(Rutas.LOGIN) {
+                LoginScreen(
+                    onLoginExitoso = { navController.irARaiz(Rutas.INICIO) },
+                    onRegistrarse = { navController.navigate(Rutas.REGISTRO) { launchSingleTop = true } }
+                )
+            }
+            composable(Rutas.REGISTRO) {
+                RegistroScreen(
+                    onRegistrado = { navController.irARaiz(Rutas.INICIO) },
+                    onIrALogin = { navController.popBackStack() }
+                )
+            }
+            composable(Rutas.INICIO) {
+                InicioScreen(
+                    nombreUsuario = usuario?.nombre ?: "",
+                    tieneAcelerometro = tieneAcelerometro,
+                    onEmergencia = abrirEmergencia,
+                    onAgendarCita = { navController.navigate(Rutas.citaNueva()) },
+                    onVerServicio = { navController.navigate(Rutas.servicio(it)) }
+                )
+            }
+            composable(
+                Rutas.SERVICIO,
+                arguments = listOf(navArgument("id") { type = NavType.IntType })
+            ) { backStack ->
+                ServicioDetalleScreen(
+                    servicioId = backStack.arguments?.getInt("id") ?: 0,
+                    onAgendar = { navController.navigate(Rutas.citaNueva(it)) }
+                )
+            }
+            composable(Rutas.MASCOTAS) {
+                MascotasScreen(
+                    onNueva = { navController.navigate(Rutas.mascota()) },
+                    onAbrir = { navController.navigate(Rutas.mascota(it)) }
+                )
+            }
+            composable(
+                Rutas.MASCOTA_FORM,
+                arguments = listOf(navArgument("id") { type = NavType.IntType })
+            ) { backStack ->
+                MascotaFormScreen(
+                    mascotaId = backStack.arguments?.getInt("id") ?: 0,
+                    onListo = { navController.popBackStack() }
+                )
+            }
+            composable(Rutas.EMERGENCIA) {
+                EmergenciaScreen()
+            }
+            composable(Rutas.CLIMA) {
+                ClimaScreen(onAgendar = { navController.navigate(Rutas.citaNueva(it)) })
+            }
+            composable(Rutas.CITAS) {
+                CitasScreen(
+                    onNueva = { navController.navigate(Rutas.citaNueva()) },
+                    onEditar = { navController.navigate(Rutas.citaEditar(it)) }
+                )
+            }
+            composable(
+                Rutas.CITA_NUEVA,
+                arguments = listOf(navArgument("servicio") {
+                    type = NavType.StringType; nullable = true; defaultValue = null
+                })
+            ) { backStack ->
+                CitaFormScreen(
+                    citaId = null,
+                    servicioInicial = backStack.arguments?.getString("servicio"),
+                    onListo = { navController.volverACitas() },
+                    onRegistrarMascota = { navController.navigate(Rutas.mascota()) }
+                )
+            }
+            composable(
+                Rutas.CITA_EDITAR,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStack ->
+                CitaFormScreen(
+                    citaId = backStack.arguments?.getString("id"),
+                    servicioInicial = null,
+                    onListo = { navController.popBackStack() },
+                    onRegistrarMascota = { navController.navigate(Rutas.mascota()) }
+                )
+            }
+        }
+    }
+}
+
+/** Navega a una ruta raíz borrando todo el historial (login / cierre de sesión). */
+private fun NavHostController.irARaiz(ruta: String) {
+    navigate(ruta) {
+        popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+/** Cambia de pestaña sin acumular pantallas repetidas. */
+private fun NavHostController.irAPestana(ruta: String) {
+    navigate(ruta) {
+        popUpTo(Rutas.INICIO) { saveState = true } // Inicio siempre es la raíz tras el login
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/**
+ * Cierra el formulario de cita y muestra la lista de citas (que se recarga al entrar).
+ * Si se llegó desde la pestaña Citas se regresa a ella; si se llegó desde Inicio o
+ * desde un servicio, se abre Citas encima de Inicio. No se restaura estado guardado
+ * para no volver a mostrar el formulario.
+ */
+private fun NavHostController.volverACitas() {
+    if (!popBackStack(Rutas.CITAS, inclusive = false)) {
+        navigate(Rutas.CITAS) {
+            popUpTo(Rutas.INICIO)
+            launchSingleTop = true
+        }
+    }
+}
