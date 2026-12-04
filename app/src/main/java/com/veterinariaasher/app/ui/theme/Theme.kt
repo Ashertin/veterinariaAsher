@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -114,9 +116,15 @@ fun VeterinariaAsherTheme(
         MaterialTheme(
             colorScheme = esquemaDe(tema),
             typography = Typography,
-            shapes = Formas,
-            content = content
-        )
+            shapes = Formas
+        ) {
+            // Texto que no está dentro de una tarjeta: claro sobre el fondo oscuro (antes salía negro)
+            CompositionLocalProvider(
+                LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                LocalTextStyle provides MaterialTheme.typography.bodyLarge,
+                content = content
+            )
+        }
     }
 }
 
